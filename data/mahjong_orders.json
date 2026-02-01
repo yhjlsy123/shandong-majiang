@@ -1,0 +1,64 @@
+{
+  "_schema": {
+    "id": "TEXT PRIMARY KEY",
+    "user_id": "TEXT NOT NULL",
+    "product_type": "TEXT NOT NULL",
+    "product_id": "TEXT NOT NULL",
+    "amount": "INTEGER NOT NULL",
+    "status": "TEXT DEFAULT \"pending\"",
+    "pay_method": "TEXT DEFAULT \"\"",
+    "pay_time": "TEXT DEFAULT NULL",
+    "created_at": "TEXT DEFAULT CURRENT_TIMESTAMP",
+    "updated_at": "TEXT DEFAULT CURRENT_TIMESTAMP"
+  },
+  "rows": [
+    {
+      "id": "order_1769905565579_63jbwasb6",
+      "user_id": "test_user",
+      "product_type": "vip",
+      "product_id": "vip_month",
+      "amount": 3000,
+      "status": "pending",
+      "pay_method": "",
+      "pay_time": null,
+      "created_at": "2026-02-01T00:26:05.580Z",
+      "updated_at": "2026-02-01T00:26:05.580Z"
+    },
+    {
+      "id": "order_1769907126566_byazgxk88",
+      "user_id": "user_1769907108325_dtuuf35y3",
+      "product_type": "vip",
+      "product_id": "vip_month",
+      "amount": 3000,
+      "status": "paid",
+      "pay_method": "manual",
+      "pay_time": "2026-02-01T00:52:27.116Z",
+      "created_at": "2026-02-01T00:52:06.567Z",
+      "updated_at": "2026-02-01T00:52:27.117Z"
+    },
+    {
+      "id": "order_1769907503338_dduuis7sv",
+      "user_id": "user_1769907486837_wofrlugkk",
+      "product_type": "vip",
+      "product_id": "vip_month",
+      "amount": 3000,
+      "status": "paid",
+      "pay_method": "wechat",
+      "pay_time": "2026-02-01T00:58:23.740Z",
+      "created_at": "2026-02-01T00:58:23.339Z",
+      "updated_at": "2026-02-01T00:58:23.741Z"
+    },
+    {
+      "id": "order_1769907504321_v4622bpyi",
+      "user_id": "user_1769907486837_wofrlugkk",
+      "product_type": "coins",
+      "product_id": "coins_5000",
+      "amount": 4500,
+      "status": "pending",
+      "pay_method": "",
+      "pay_time": null,
+      "created_at": "2026-02-01T00:58:24.322Z",
+      "updated_at": "2026-02-01T00:58:24.322Z"
+    }
+  ]
+}

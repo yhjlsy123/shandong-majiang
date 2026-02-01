@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🀄 山东麻将 - 虚拟币充值</title>
+    <link rel="stylesheet" href="/styles/recharge.css">
+</head>
+<body>
+    <div class="mahjong-pattern"></div>
+    <div id="recharge-app">
+        <!-- 顶部导航 -->
+        <header class="recharge-header">
+            <div class="header-left">
+                <button class="back-btn" id="back-to-game">← 返回游戏</button>
+                <h1 class="page-title">虚拟币充值</h1>
+            </div>
+            <div class="header-right">
+                <div class="user-balance">
+                    <span class="balance-label">当前余额：</span>
+                    <span class="balance-amount" id="user-coins-display">💰 0</span>
+                </div>
+                <button class="history-btn" id="view-history">充值记录</button>
+            </div>
+        </header>
+
+        <main class="recharge-main">
+            <!-- 充值金额选择 -->
+            <section class="amount-section">
+                <h2>选择充值金额</h2>
+                <div class="amount-presets">
+                    <button class="amount-btn preset-btn" data-amount="10">¥10</button>
+                    <button class="amount-btn preset-btn" data-amount="50">¥50</button>
+                    <button class="amount-btn preset-btn" data-amount="100">¥100</button>
+                    <button class="amount-btn preset-btn" data-amount="200">¥200</button>
+                    <button class="amount-btn preset-btn" data-amount="500">¥500</button>
+                    <button class="amount-btn preset-btn active" data-amount="1000">¥1000</button>
+                </div>
+                
+                <div class="custom-amount">
+                    <label>自定义金额：</label>
+                    <div class="amount-input-group">
+                        <span class="currency-symbol">¥</span>
+                        <input type="number" id="custom-amount" min="10" max="50000" placeholder="输入金额">
+                    </div>
+                    <span class="amount-note">最低10元，最高50000元</span>
+                </div>
+
+                <div class="exchange-info">
+                    <div class="exchange-rate">
+                        <span class="rate-label">汇率：</span>
+                        <span class="rate-value">1元 = 100虚拟币</span>
+                    </div>
+                    <div class="coins-received">
+                        <span class="coins-label">将获得：</span>
+                        <span class="coins-value" id="coins-calculated">0 虚拟币</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 收款码选择 -->
+            <section class="payment-section">
+                <h2>选择支付方式</h2>
+                <div class="payment-methods" id="payment-methods">
+                    <!-- 动态加载收款码 -->
+                </div>
+
+                <div class="payment-details" id="payment-details" style="display: none;">
+                    <div class="qr-code-display">
+                        <img id="selected-qr-code" src="" alt="收款码">
+                        <div class="qr-code-info">
+                            <h3 id="qr-code-title">支付宝收款码</h3>
+                            <p id="qr-code-description">请使用支付宝扫描二维码完成支付</p>
+                            <div class="account-info">
+                                <span id="account-number"></span>
+                                <span id="account-holder"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="payment-steps">
+                        <h4>支付步骤</h4>
+                        <ol class="steps-list">
+                            <li>使用对应支付方式扫描上方二维码</li>
+                            <li>输入支付金额：<strong id="payment-amount-display">¥0</strong></li>
+                            <li>完成支付后，点击"上传支付凭证"</li>
+                            <li>等待系统自动确认或管理员审核</li>
+                        </ol>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 支付凭证上传 -->
+            <section class="proof-section" id="proof-section" style="display: none;">
+                <h2>上传支付凭证</h2>
+                <div class="upload-area" id="upload-area">
+                    <div class="upload-content">
+                        <div class="upload-icon">📷</div>
+                        <p class="upload-text">点击或拖拽上传支付凭证截图</p>
+                        <p class="upload-hint">支持 JPG、PNG、GIF 格式，最大 5MB</p>
+                        <input type="file" id="proof-file-input" accept="image/*" style="display: none;">
+                        <button class="btn btn-primary" id="select-file-btn">选择图片</button>
+                    </div>
+                    <div class="preview-container" id="preview-container" style="display: none;">
+                        <img id="proof-preview" src="" alt="支付凭证预览">
+                        <div class="preview-actions">
+                            <button class="btn btn-secondary" id="change-file">更换图片</button>
+                            <button class="btn btn-danger" id="remove-file">删除图片</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="upload-progress" id="upload-progress" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <span class="progress-text" id="progress-text">上传中... 0%</span>
+                </div>
+
+                <div class="notes-section">
+                    <h4>注意事项</h4>
+                    <ul class="notes-list">
+                        <li>请确保截图清晰完整，包含支付金额、收款方、时间等信息</li>
+                        <li>系统会自动识别支付信息，通常1-5分钟内完成确认</li>
+                        <li>如自动确认失败，将由管理员人工审核</li>
+                        <li>订单有效期为30分钟，请及时完成支付</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- 订单信息 -->
+            <section class="order-section" id="order-section" style="display: none;">
+                <h2>订单信息</h2>
+                <div class="order-details">
+                    <div class="order-item">
+                        <span class="order-label">订单号：</span>
+                        <span class="order-value" id="order-number">-</span>
+                    </div>
+                    <div class="order-item">
+                        <span class="order-label">充值金额：</span>
+                        <span class="order-value" id="order-amount">-</span>
+                    </div>
+                    <div class="order-item">
+                        <span class="order-label">获得虚拟币：</span>
+                        <span class="order-value" id="order-coins">-</span>
+                    </div>
+                    <div class="order-item">
+                        <span class="order-label">支付方式：</span>
+                        <span class="order-value" id="order-method">-</span>
+                    </div>
+                    <div class="order-item">
+                        <span class="order-label">订单状态：</span>
+                        <span class="order-value status-badge" id="order-status">-</span>
+                    </div>
+                    <div class="order-item">
+                        <span class="order-label">创建时间：</span>
+                        <span class="order-value" id="order-time">-</span>
+                    </div>
+                    <div class="order-item">
+                        <span class="order-label">过期时间：</span>
+                        <span class="order-value" id="order-expire">-</span>
+                    </div>
+                </div>
+
+                <div class="order-actions">
+                    <button class="btn btn-success" id="submit-proof-btn" style="display: none;">提交支付凭证</button>
+                    <button class="btn btn-secondary" id="cancel-order-btn">取消订单</button>
+                    <button class="btn btn-primary" id="create-new-order-btn" style="display: none;">创建新订单</button>
+                </div>
+            </section>
+        </main>
+
+        <!-- 充值记录模态框 -->
+        <div class="modal" id="history-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>充值记录</h3>
+                    <button class="modal-close" id="close-history-modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="history-tabs">
+                        <button class="tab-btn active" data-tab="all">全部</button>
+                        <button class="tab-btn" data-tab="pending">待确认</button>
+                        <button class="tab-btn" data-tab="confirmed">已完成</button>
+                    </div>
+                    
+                    <div class="history-list" id="history-list">
+                        <!-- 动态加载 -->
+                    </div>
+
+                    <div class="pagination" id="history-pagination">
+                        <!-- 动态加载 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知组件 -->
+    <div class="notification" id="recharge-notification"></div>
+
+    <!-- Loading 组件 -->
+    <div class="loading-overlay" id="loading-overlay" style="display: none;">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p>处理中...</p>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="/js/recharge.js"></script>
+</body>
+</html>

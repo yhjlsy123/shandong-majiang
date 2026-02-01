@@ -1,0 +1,69 @@
+{
+  "_schema": {
+    "id": "TEXT PRIMARY KEY",
+    "name": "TEXT NOT NULL",
+    "coins": "INTEGER NOT NULL",
+    "price": "INTEGER NOT NULL",
+    "bonus": "INTEGER DEFAULT 0",
+    "description": "TEXT DEFAULT \"\"",
+    "is_active": "INTEGER DEFAULT 1",
+    "created_at": "TEXT DEFAULT CURRENT_TIMESTAMP"
+  },
+  "rows": [
+    {
+      "id": "coins_1000",
+      "name": "1000金币",
+      "coins": 1000,
+      "price": 1000,
+      "bonus": 0,
+      "description": "首充翻倍",
+      "is_active": 1,
+      "created_at": "2026-02-01T00:25:17.548Z",
+      "updated_at": "2026-02-01T00:25:17.548Z"
+    },
+    {
+      "id": "coins_5000",
+      "name": "5000金币",
+      "coins": 5000,
+      "price": 4500,
+      "bonus": 500,
+      "description": "赠送10%",
+      "is_active": 1,
+      "created_at": "2026-02-01T00:25:17.569Z",
+      "updated_at": "2026-02-01T00:25:17.569Z"
+    },
+    {
+      "id": "coins_10000",
+      "name": "10000金币",
+      "coins": 10000,
+      "price": 8800,
+      "bonus": 1200,
+      "description": "赠送12%",
+      "is_active": 1,
+      "created_at": "2026-02-01T00:25:17.587Z",
+      "updated_at": "2026-02-01T00:25:17.587Z"
+    },
+    {
+      "id": "coins_50000",
+      "name": "50000金币",
+      "coins": 50000,
+      "price": 42000,
+      "bonus": 8000,
+      "description": "赠送16%",
+      "is_active": 1,
+      "created_at": "2026-02-01T00:25:17.605Z",
+      "updated_at": "2026-02-01T00:25:17.605Z"
+    },
+    {
+      "id": "coins_100000",
+      "name": "100000金币",
+      "coins": 100000,
+      "price": 80000,
+      "bonus": 20000,
+      "description": "赠送20%",
+      "is_active": 1,
+      "created_at": "2026-02-01T00:25:17.627Z",
+      "updated_at": "2026-02-01T00:25:17.627Z"
+    }
+  ]
+}

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🀄 山东麻将 - 前端应用</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg-dark: #1a1a2e;
+            --bg-gradient-start: #1a1a2e;
+            --bg-gradient-end: #16213e;
+            --card-bg: rgba(255, 255, 255, 0.08);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-primary: #ecf0f1;
+            --text-secondary: #bdc3c7;
+            --accent-color: #4ecdc4;
+            --accent-hover: #44a08d;
+            --primary-color: #c0392b;
+            --secondary-color: #f39c12;
+            --gold-color: #ffd700;
+            --success-color: #27ae60;
+            --danger-color: #e74c3c;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', Arial, sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #2c3e50 50%, var(--bg-gradient-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            padding-bottom: 2rem;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image:
+                radial-gradient(circle at 20% 80%, rgba(192, 57, 43, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(243, 156, 18, 0.08) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(25px);
+            padding: 2.5rem;
+            border-radius: 25px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-color);
+        }
+        
+        .header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--gold-color), var(--secondary-color), var(--gold-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            background-size: 200% auto;
+            animation: gradientShift 3s ease infinite;
+        }
+        
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% center; }
+            50% { background-position: 100% center; }
+        }
+        
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+        
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+        
+        .status-card {
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: 1px solid var(--border-color);
+        }
+        
+        .status-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 215, 0, 0.3);
+        }
+        
+        .status-value {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--accent-color);
+            margin-bottom: 0.5rem;
+        }
+        
+        .status-card:hover .status-value {
+            color: var(--gold-color);
+        }
+        
+        .api-section {
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            margin: 2rem 0;
+            border: 1px solid var(--border-color);
+        }
+        
+        .api-section h2 {
+            color: var(--gold-color);
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, var(--primary-color), #962d22);
+            color: white;
+            border: none;
+            padding: 0.9rem 1.8rem;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin: 0.4rem;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(192, 57, 43, 0.4);
+        }
+        
+        .btn.primary {
+            background: linear-gradient(135deg, var(--accent-color), var(--accent-hover));
+        }
+        
+        .btn.primary:hover {
+            box-shadow: 0 10px 25px rgba(78, 205, 196, 0.4);
+        }
+        
+        .response-area {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 12px;
+            padding: 1.2rem;
+            margin: 1.2rem 0;
+            max-height: 350px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', monospace;
+            white-space: pre-wrap;
+            font-size: 0.9rem;
+            border: 1px solid var(--border-color);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+        }
+        
+        .success {
+            color: var(--success-color);
+        }
+        
+        .error {
+            color: var(--danger-color);
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .header {
+                padding: 1.5rem;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .btn {
+                padding: 0.8rem 1.5rem;
+                font-size: 0.9rem;
+                margin: 0.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🀄 山东麻将前端应用</h1>
+            <p>React Native Web 版本 | 实时API连接</p>
+        </div>
+
+        <div class="status-grid">
+            <div class="status-card">
+                <div class="status-value" id="backendStatus">🔄</div>
+                <div>后端状态</div>
+            </div>
+            <div class="status-card">
+                <div class="status-value" id="apiCount">0</div>
+                <div>API调用次数</div>
+            </div>
+            <div class="status-card">
+                <div class="status-value" id="responseTime">0ms</div>
+                <div>响应时间</div>
+            </div>
+            <div class="status-card">
+                <div class="status-value" id="onlineUsers">-</div>
+                <div>在线用户</div>
+            </div>
+        </div>
+
+        <div class="api-section">
+            <h2>🔗 API 测试面板</h2>
+            <div>
+                <button class="btn primary" onclick="testHealth()">健康检查</button>
+                <button class="btn" onclick="testGames()">游戏列表</button>
+                <button class="btn" onclick="testUserProfile()">用户资料</button>
+                <button class="btn" onclick="testRooms()">房间列表</button>
+                <button class="btn" onclick="testDrawTile()">摸牌测试</button>
+            </div>
+            <div id="response" class="response-area">点击按钮测试API...</div>
+        </div>
+
+        <div class="api-section">
+            <h2>📱 移动端功能模拟</h2>
+            <div>
+                <button class="btn primary" onclick="simulateLogin()">模拟登录</button>
+                <button class="btn" onclick="simulateGameJoin()">加入游戏</button>
+                <button class="btn" onclick="simulatePayment()">模拟支付</button>
+                <button class="btn" onclick="simulateNotification()">推送通知</button>
+            </div>
+            <div id="mobileResponse" class="response-area">点击按钮测试移动端功能...</div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3000';
+        let apiCallCount = 0;
+
+        // 更新状态显示
+        function updateStatus() {
+            fetch(`${API_BASE}/api/health`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('backendStatus').innerHTML = '✅';
+                    document.getElementById('onlineUsers').textContent = data.onlineUsers || '-';
+                })
+                .catch(error => {
+                    document.getElementById('backendStatus').innerHTML = '❌';
+                    document.getElementById('onlineUsers').textContent = '-';
+                });
+        }
+
+        // 显示响应
+        function showResponse(elementId, data, isError = false) {
+            const element = document.getElementById(elementId);
+            element.className = `response-area ${isError ? 'error' : 'success'}`;
+            element.textContent = JSON.stringify(data, null, 2);
+            
+            apiCallCount++;
+            document.getElementById('apiCount').textContent = apiCallCount;
+        }
+
+        // 测试健康检查
+        function testHealth() {
+            const startTime = Date.now();
+            showResponse('response', '🔄 正在请求健康检查...');
+            
+            fetch(`${API_BASE}/api/health`)
+                .then(response => response.json())
+                .then(data => {
+                    const responseTime = Date.now() - startTime;
+                    document.getElementById('responseTime').textContent = `${responseTime}ms`;
+                    showResponse('response', data);
+                })
+                .catch(error => {
+                    showResponse('response', { error: error.message }, true);
+                });
+        }
+
+        // 测试游戏列表
+        function testGames() {
+            const startTime = Date.now();
+            showResponse('response', '🔄 正在获取游戏列表...');
+            
+            fetch(`${API_BASE}/api/games`)
+                .then(response => response.json())
+                .then(data => {
+                    const responseTime = Date.now() - startTime;
+                    document.getElementById('responseTime').textContent = `${responseTime}ms`;
+                    showResponse('response', data);
+                })
+                .catch(error => {
+                    showResponse('response', { error: error.message }, true);
+                });
+        }
+
+        // 测试用户资料
+        function testUserProfile() {
+            const startTime = Date.now();
+            showResponse('response', '🔄 正在获取用户资料...');
+            
+            fetch(`${API_BASE}/api/user/profile`)
+                .then(response => response.json())
+                .then(data => {
+                    const responseTime = Date.now() - startTime;
+                    document.getElementById('responseTime').textContent = `${responseTime}ms`;
+                    showResponse('response', data);
+                })
+                .catch(error => {
+                    showResponse('response', { error: error.message }, true);
+                });
+        }
+
+        // 测试房间列表
+        function testRooms() {
+            const startTime = Date.now();
+            showResponse('response', '🔄 正在获取房间列表...');
+            
+            fetch(`${API_BASE}/api/rooms`)
+                .then(response => response.json())
+                .then(data => {
+                    const responseTime = Date.now() - startTime;
+                    document.getElementById('responseTime').textContent = `${responseTime}ms`;
+                    showResponse('response', data);
+                })
+                .catch(error => {
+                    showResponse('response', { error: error.message }, true);
+                });
+        }
+
+        // 测试摸牌
+        function testDrawTile() {
+            const startTime = Date.now();
+            showResponse('response', '🔄 正在摸牌...');
+            
+            fetch(`${API_BASE}/api/game/draw`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    const responseTime = Date.now() - startTime;
+                    document.getElementById('responseTime').textContent = `${responseTime}ms`;
+                    showResponse('response', data);
+                })
+                .catch(error => {
+                    showResponse('response', { error: error.message }, true);
+                });
+        }
+
+        // 模拟移动端功能
+        function simulateLogin() {
+            const loginData = {
+                username: '山东玩家',
+                userId: 'user_001',
+                token: 'mock_jwt_token_' + Date.now(),
+                loginTime: new Date().toISOString()
+            };
+            showResponse('mobileResponse', {
+                action: 'login',
+                success: true,
+                data: loginData
+            });
+        }
+
+        function simulateGameJoin() {
+            const gameData = {
+                gameId: 'game_001',
+                gameName: '山东麻将房间1',
+                players: 3,
+                maxPlayers: 4,
+                status: 'waiting',
+                joinTime: new Date().toISOString()
+            };
+            showResponse('mobileResponse', {
+                action: 'joinGame',
+                success: true,
+                data: gameData
+            });
+        }
+
+        function simulatePayment() {
+            const paymentData = {
+                amount: 100,
+                currency: 'CNY',
+                coins: 1000,
+                transactionId: 'tx_' + Date.now(),
+                status: 'completed',
+                paymentTime: new Date().toISOString()
+            };
+            showResponse('mobileResponse', {
+                action: 'payment',
+                success: true,
+                data: paymentData
+            });
+        }
+
+        function simulateNotification() {
+            const notificationData = {
+                title: '游戏邀请',
+                message: '您的朋友邀请您加入游戏房间',
+                type: 'game_invite',
+                timestamp: new Date().toISOString()
+            };
+            showResponse('mobileResponse', {
+                action: 'notification',
+                success: true,
+                data: notificationData
+            });
+            
+            // 浏览器通知
+            if (Notification.permission === 'granted') {
+                new Notification(notificationData.title, {
+                    body: notificationData.message,
+                    icon: '/favicon.ico'
+                });
+            }
+        }
+
+        // 初始化
+        window.addEventListener('load', () => {
+            updateStatus();
+            setInterval(updateStatus, 10000); // 每10秒更新状态
+            
+            // 请求通知权限
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        });
+    </script>
+</body>
+</html>

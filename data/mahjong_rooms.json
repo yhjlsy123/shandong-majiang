@@ -1,0 +1,45 @@
+{
+  "_schema": {
+    "id": "TEXT PRIMARY KEY",
+    "name": "TEXT NOT NULL",
+    "password": "TEXT DEFAULT \"\"",
+    "owner": "TEXT NOT NULL",
+    "ownerName": "TEXT NOT NULL",
+    "players": "INTEGER DEFAULT 1",
+    "maxPlayers": "INTEGER DEFAULT 4",
+    "status": "TEXT DEFAULT \"waiting\"",
+    "isPrivate": "INTEGER DEFAULT 1",
+    "requireVip": "TEXT DEFAULT \"normal\"",
+    "created_at": "TEXT DEFAULT CURRENT_TIMESTAMP"
+  },
+  "rows": [
+    {
+      "id": "room_1769907531951",
+      "name": "VIP测试房间",
+      "password": "888888",
+      "owner": "user_1769907486837_wofrlugkk",
+      "ownerName": "测试用户",
+      "players": 3,
+      "maxPlayers": 4,
+      "status": "waiting",
+      "isPrivate": true,
+      "requireVip": "vip",
+      "created_at": "2026-02-01T00:58:51.952Z",
+      "updated_at": "2026-02-01T00:59:21.218Z"
+    },
+    {
+      "id": "room_1769907550507",
+      "name": "普通用户房间",
+      "password": "123456",
+      "owner": "user_1769907108325_dtuuf35y3",
+      "ownerName": "测试玩家",
+      "players": 1,
+      "maxPlayers": 4,
+      "status": "waiting",
+      "isPrivate": true,
+      "requireVip": "vip",
+      "created_at": "2026-02-01T00:59:10.508Z",
+      "updated_at": "2026-02-01T00:59:10.508Z"
+    }
+  ]
+}

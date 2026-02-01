@@ -1,0 +1,12 @@
+{
+  "_schema": {
+    "id": "TEXT PRIMARY KEY",
+    "room_id": "TEXT NOT NULL",
+    "inviter_id": "TEXT NOT NULL",
+    "invitee_account": "TEXT NOT NULL",
+    "status": "TEXT DEFAULT \"pending\"",
+    "created_at": "TEXT DEFAULT CURRENT_TIMESTAMP",
+    "expires_at": "TEXT DEFAULT NULL"
+  },
+  "rows": []
+}

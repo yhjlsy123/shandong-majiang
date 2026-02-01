@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🀄 山东麻将 - 后台管理系统</title>
+    <link rel="stylesheet" href="/styles/admin.css">
+</head>
+<body>
+    <div id="admin-app">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🀄 山东麻将</h1>
+                <p>后台管理系统</p>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <ul class="nav-list">
+                    <li class="nav-item">
+                        <a href="#dashboard" class="nav-link active" data-page="dashboard">
+                            <span class="nav-icon">📊</span>
+                            <span class="nav-text">数据概览</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#payment" class="nav-link" data-page="payment">
+                            <span class="nav-icon">💰</span>
+                            <span class="nav-text">支付管理</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#orders" class="nav-link" data-page="orders">
+                            <span class="nav-icon">📋</span>
+                            <span class="nav-text">订单管理</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#qr-codes" class="nav-link" data-page="qr-codes">
+                            <span class="nav-icon">📱</span>
+                            <span class="nav-text">收款码管理</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#users" class="nav-link" data-page="users">
+                            <span class="nav-icon">👥</span>
+                            <span class="nav-text">用户管理</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#settings" class="nav-link" data-page="settings">
+                            <span class="nav-icon">⚙️</span>
+                            <span class="nav-text">系统设置</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="admin-info">
+                    <span class="admin-name">管理员</span>
+                    <button class="logout-btn" id="admin-logout">退出登录</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 顶部栏 -->
+            <header class="top-header">
+                <div class="header-left">
+                    <button class="menu-toggle" id="menu-toggle">☰</button>
+                    <h2 class="page-title" id="page-title">数据概览</h2>
+                </div>
+                <div class="header-right">
+                    <div class="status-indicator">
+                        <span class="status-dot online"></span>
+                        <span class="status-text">系统正常</span>
+                    </div>
+                    <div class="current-time" id="current-time"></div>
+                </div>
+            </header>
+
+            <!-- 页面内容 -->
+            <div class="page-content">
+                <!-- 数据概览页面 -->
+                <div id="dashboard-page" class="page active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">💰</div>
+                            <div class="stat-content">
+                                <h3>今日充值</h3>
+                                <div class="stat-value" id="today-amount">¥0</div>
+                                <div class="stat-change" id="today-change">+0%</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">📈</div>
+                            <div class="stat-content">
+                                <h3>今日订单</h3>
+                                <div class="stat-value" id="today-orders">0</div>
+                                <div class="stat-change" id="orders-change">+0%</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">🎮</div>
+                            <div class="stat-content">
+                                <h3>今日虚拟币</h3>
+                                <div class="stat-value" id="today-coins">0</div>
+                                <div class="stat-change" id="coins-change">+0%</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">⏳</div>
+                            <div class="stat-content">
+                                <h3>待确认订单</h3>
+                                <div class="stat-value" id="pending-orders">0</div>
+                                <div class="stat-change" id="pending-change">-0%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-section">
+                        <div class="chart-container">
+                            <h3>充值趋势图</h3>
+                            <div class="chart-placeholder" id="recharge-chart">
+                                <p>📊 充值数据图表（7天）</p>
+                            </div>
+                        </div>
+                        
+                        <div class="chart-container">
+                            <h3>支付方式分布</h3>
+                            <div class="chart-placeholder" id="payment-chart">
+                                <p>🥧 支付方式饼图</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="recent-section">
+                        <h3>最近订单</h3>
+                        <div class="table-container">
+                            <table class="data-table" id="recent-orders-table">
+                                <thead>
+                                    <tr>
+                                        <th>订单号</th>
+                                        <th>用户</th>
+                                        <th>金额</th>
+                                        <th>虚拟币</th>
+                                        <th>状态</th>
+                                        <th>时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- 动态加载 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 支付管理页面 -->
+                <div id="payment-page" class="page">
+                    <div class="page-header">
+                        <h3>支付统计</h3>
+                        <div class="page-actions">
+                            <button class="btn btn-primary" id="refresh-stats">刷新数据</button>
+                        </div>
+                    </div>
+
+                    <div class="stats-summary">
+                        <div class="summary-grid">
+                            <div class="summary-item">
+                                <h4>总充值金额</h4>
+                                <div class="summary-value" id="total-amount">¥0</div>
+                            </div>
+                            <div class="summary-item">
+                                <h4>总订单数</h4>
+                                <div class="summary-value" id="total-orders">0</div>
+                            </div>
+                            <div class="summary-item">
+                                <h4>自动确认率</h4>
+                                <div class="summary-value" id="auto-confirm-rate">0%</div>
+                            </div>
+                            <div class="summary-item">
+                                <h4>活跃收款码</h4>
+                                <div class="summary-value" id="active-qr-codes">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 订单管理页面 -->
+                <div id="orders-page" class="page">
+                    <div class="page-header">
+                        <h3>充值订单管理</h3>
+                        <div class="page-actions">
+                            <div class="filter-group">
+                                <select class="filter-select" id="status-filter">
+                                    <option value="">全部状态</option>
+                                    <option value="pending">待支付</option>
+                                    <option value="paid">已支付</option>
+                                    <option value="confirmed">已确认</option>
+                                    <option value="auto_confirmed">自动确认</option>
+                                    <option value="rejected">已拒绝</option>
+                                    <option value="expired">已过期</option>
+                                </select>
+                                <select class="filter-select" id="payment-filter">
+                                    <option value="">全部方式</option>
+                                    <option value="alipay">支付宝</option>
+                                    <option value="wechat">微信</option>
+                                    <option value="bank">银行卡</option>
+                                </select>
+                                <input type="date" class="filter-input" id="date-filter">
+                                <button class="btn btn-primary" id="filter-orders">筛选</button>
+                                <button class="btn btn-secondary" id="reset-filter">重置</button>
+                            </div>
+                            <button class="btn btn-warning" id="cleanup-expired">清理过期订单</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table" id="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>订单号</th>
+                                    <th>用户</th>
+                                    <th>金额</th>
+                                    <th>虚拟币</th>
+                                    <th>支付方式</th>
+                                    <th>状态</th>
+                                    <th>创建时间</th>
+                                    <th>支付时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- 动态加载 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination" id="orders-pagination">
+                        <!-- 动态加载 -->
+                    </div>
+                </div>
+
+                <!-- 收款码管理页面 -->
+                <div id="qr-codes-page" class="page">
+                    <div class="page-header">
+                        <h3>收款码管理</h3>
+                        <button class="btn btn-primary" id="add-qr-code">添加收款码</button>
+                    </div>
+
+                    <div class="qr-codes-grid" id="qr-codes-grid">
+                        <!-- 动态加载 -->
+                    </div>
+                </div>
+
+                <!-- 用户管理页面 -->
+                <div id="users-page" class="page">
+                    <div class="page-header">
+                        <h3>用户管理</h3>
+                        <div class="search-group">
+                            <input type="text" class="search-input" id="user-search" placeholder="搜索用户名或邮箱">
+                            <button class="btn btn-primary" id="search-users">搜索</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table" id="users-table">
+                            <thead>
+                                <tr>
+                                    <th>用户ID</th>
+                                    <th>用户名</th>
+                                    <th>邮箱</th>
+                                    <th>虚拟币</th>
+                                    <th>等级</th>
+                                    <th>注册时间</th>
+                                    <th>最后登录</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- 动态加载 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 系统设置页面 -->
+                <div id="settings-page" class="page">
+                    <div class="page-header">
+                        <h3>系统设置</h3>
+                    </div>
+
+                    <div class="settings-sections">
+                        <div class="settings-section">
+                            <h4>充值设置</h4>
+                            <div class="setting-item">
+                                <label>默认汇率（1元=多少虚拟币）</label>
+                                <input type="number" class="setting-input" id="default-exchange-rate" value="100">
+                            </div>
+                            <div class="setting-item">
+                                <label>订单过期时间（分钟）</label>
+                                <input type="number" class="setting-input" id="order-expire-minutes" value="30">
+                            </div>
+                            <div class="setting-item">
+                                <label>每日最大充值金额（元）</label>
+                                <input type="number" class="setting-input" id="max-daily-amount" value="10000">
+                            </div>
+                            <div class="setting-item">
+                                <label>启用自动确认</label>
+                                <input type="checkbox" class="setting-checkbox" id="auto-confirm-enabled" checked>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">
+                            <h4>自动匹配设置</h4>
+                            <div class="setting-item">
+                                <label>金额容差（元）</label>
+                                <input type="number" class="setting-input" id="amount-tolerance" value="0.01" step="0.01">
+                            </div>
+                            <div class="setting-item">
+                                <label>最小置信度</label>
+                                <input type="number" class="setting-input" id="min-confidence" value="80" min="0" max="100">
+                            </div>
+                        </div>
+
+                        <div class="settings-actions">
+                            <button class="btn btn-primary" id="save-settings">保存设置</button>
+                            <button class="btn btn-secondary" id="reset-settings">重置设置</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 订单详情模态框 -->
+    <div class="modal" id="order-detail-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>订单详情</h3>
+                <button class="modal-close" id="close-order-detail">&times;</button>
+            </div>
+            <div class="modal-body" id="order-detail-content">
+                <!-- 动态加载 -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-success" id="confirm-order">确认到账</button>
+                <button class="btn btn-danger" id="reject-order">拒绝订单</button>
+                <button class="btn btn-secondary" id="close-order-modal">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 收款码模态框 -->
+    <div class="modal" id="qr-code-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="qr-code-modal-title">添加收款码</h3>
+                <button class="modal-close" id="close-qr-code-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="qr-code-form">
+                    <div class="form-group">
+                        <label>支付方式</label>
+                        <select class="form-input" id="qr-code-type" required>
+                            <option value="">请选择</option>
+                            <option value="alipay">支付宝</option>
+                            <option value="wechat">微信支付</option>
+                            <option value="bank">银行卡</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>收款码名称</label>
+                        <input type="text" class="form-input" id="qr-code-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>收款码图片URL</label>
+                        <input type="url" class="form-input" id="qr-code-url" required>
+                    </div>
+                    <div class="form-group">
+                        <label>账户号码</label>
+                        <input type="text" class="form-input" id="qr-code-account">
+                    </div>
+                    <div class="form-group">
+                        <label>账户持有人</label>
+                        <input type="text" class="form-input" id="qr-code-holder">
+                    </div>
+                    <div class="form-group">
+                        <label>最小金额（元）</label>
+                        <input type="number" class="form-input" id="qr-code-min-amount" value="10" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label>最大金额（元）</label>
+                        <input type="number" class="form-input" id="qr-code-max-amount" value="50000" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label>描述</label>
+                        <textarea class="form-input" id="qr-code-description" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>优先级</label>
+                        <input type="number" class="form-input" id="qr-code-priority" value="0" min="0">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="save-qr-code">保存</button>
+                <button class="btn btn-secondary" id="cancel-qr-code">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知组件 -->
+    <div class="notification" id="admin-notification"></div>
+
+    <!-- JavaScript -->
+    <script src="/js/admin.js"></script>
+</body>
+</html>

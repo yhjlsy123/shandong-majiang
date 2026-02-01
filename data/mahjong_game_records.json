@@ -1,0 +1,12 @@
+{
+  "_schema": {
+    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
+    "user_id": "TEXT NOT NULL",
+    "game_type": "TEXT",
+    "score": "INTEGER",
+    "win": "INTEGER DEFAULT 0",
+    "tiles_drawn": "INTEGER DEFAULT 0",
+    "created_at": "TEXT DEFAULT CURRENT_TIMESTAMP"
+  },
+  "rows": []
+}

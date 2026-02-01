@@ -1,0 +1,80 @@
+{
+  "_schema": {
+    "id": "TEXT PRIMARY KEY",
+    "name": "TEXT NOT NULL",
+    "vip_level": "TEXT NOT NULL",
+    "duration_days": "INTEGER NOT NULL",
+    "price": "INTEGER NOT NULL",
+    "description": "TEXT DEFAULT \"\"",
+    "is_active": "INTEGER DEFAULT 1",
+    "created_at": "TEXT DEFAULT CURRENT_TIMESTAMP"
+  },
+  "rows": [
+    {
+      "id": "vip_month",
+      "name": "VIP月卡",
+      "vip_level": "vip",
+      "duration_days": 30,
+      "price": 3000,
+      "description": "VIP会员 - 30天",
+      "is_active": 1,
+      "created_at": "2026-02-01T00:25:17.443Z",
+      "updated_at": "2026-02-01T00:25:17.444Z"
+    },
+    {
+      "id": "vip_quarter",
+      "name": "VIP季卡",
+      "vip_level": "vip",
+      "duration_days": 90,
+      "price": 8000,
+      "description": "VIP会员 - 90天 (省10%)",
+      "is_active": 1,
+      "created_at": "2026-02-01T00:25:17.465Z",
+      "updated_at": "2026-02-01T00:25:17.465Z"
+    },
+    {
+      "id": "vip_year",
+      "name": "VIP年卡",
+      "vip_level": "vip",
+      "duration_days": 365,
+      "price": 28800,
+      "description": "VIP会员 - 365天 (省20%)",
+      "is_active": 1,
+      "created_at": "2026-02-01T00:25:17.487Z",
+      "updated_at": "2026-02-01T00:25:17.487Z"
+    },
+    {
+      "id": "svip_month",
+      "name": "超级VIP月卡",
+      "vip_level": "svip",
+      "duration_days": 30,
+      "price": 9800,
+      "description": "超级VIP会员 - 30天",
+      "is_active": 1,
+      "created_at": "2026-02-01T00:25:17.511Z",
+      "updated_at": "2026-02-01T00:25:17.511Z"
+    },
+    {
+      "id": "svip_quarter",
+      "name": "超级VIP季卡",
+      "vip_level": "svip",
+      "duration_days": 90,
+      "price": 26800,
+      "description": "超级VIP会员 - 90天",
+      "is_active": 1,
+      "created_at": "2026-02-01T00:25:17.530Z",
+      "updated_at": "2026-02-01T00:25:17.530Z"
+    },
+    {
+      "id": "svip_year",
+      "name": "超级VIP年卡",
+      "vip_level": "svip",
+      "duration_days": 365,
+      "price": 98000,
+      "description": "超级VIP会员 - 365天",
+      "is_active": 1,
+      "created_at": "2026-02-01T00:25:17.546Z",
+      "updated_at": "2026-02-01T00:25:17.546Z"
+    }
+  ]
+}

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🀄 山东麻将 - 正宗地方玩法</title>
+    <link rel="stylesheet" href="/styles/main.css">
+</head>
+<body>
+    <div class="mahjong-pattern"></div>
+    <div id="app">
+        <!-- ==================== 登录/注册界面 ==================== -->
+        <div id="auth-container" class="auth-container">
+            <div class="auth-background">
+                <div class="floating-tiles">
+                    <div class="tile">万</div><div class="tile">条</div><div class="tile">筒</div>
+                    <div class="tile">东</div><div class="tile">南</div><div class="tile">西</div>
+                    <div class="tile">北</div><div class="tile">中</div>
+                </div>
+            </div>
+            
+            <div class="auth-form-container">
+                <div class="auth-header">
+                    <h1 class="auth-title">
+                        <span class="tile-icon">🀄</span>山东麻将
+                    </h1>
+                    <p class="auth-subtitle">正宗地方规则 · 智能匹配系统</p>
+                </div>
+
+                <!-- 登录表单 -->
+                <div id="login-form" class="auth-form">
+                    <h2>用户登录</h2>
+                    <form id="loginFormElement">
+                        <div class="form-group">
+                            <label for="login-account">手机号 / 邮箱</label>
+                            <input type="text" id="login-account" name="account" required 
+                                   placeholder="请输入手机号或邮箱" class="form-input">
+                            <span class="form-error" id="login-account-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="login-password">登录密码</label>
+                            <input type="password" id="login-password" name="password" required 
+                                   placeholder="请输入密码" class="form-input">
+                            <span class="form-error" id="login-password-error"></span>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-full" id="login-btn">
+                                <span class="btn-text">登录游戏</span>
+                                <span class="btn-loading" style="display: none;">登录中...</span>
+                            </button>
+                        </div>
+                    </form>
+                    <div class="auth-switch">
+                        <span>还没有账号？</span>
+                        <a href="#" id="switch-to-register">立即注册</a>
+                    </div>
+                </div>
+
+                <!-- 注册表单 -->
+                <div id="register-form" class="auth-form" style="display: none;">
+                    <h2>用户注册</h2>
+                    <form id="registerFormElement">
+                        <div class="form-group">
+                            <label for="register-username">用户名称</label>
+                            <input type="text" id="register-username" name="username" required 
+                                   placeholder="请输入用户名（3-20字符）" class="form-input">
+                            <span class="form-error" id="register-username-error"></span>
+                            <span class="form-success" id="register-username-success"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="register-phone">手机号码 <small style="color: var(--text-muted)">(必填)</small></label>
+                            <input type="tel" id="register-phone" name="phone" required 
+                                   placeholder="请输入11位手机号" class="form-input">
+                            <span class="form-error" id="register-phone-error"></span>
+                            <span class="form-success" id="register-phone-success"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="register-email">邮箱地址 <small style="color: var(--text-muted)">(选填)</small></label>
+                            <input type="email" id="register-email" name="email" 
+                                   placeholder="请输入邮箱地址" class="form-input">
+                            <span class="form-error" id="register-email-error"></span>
+                            <span class="form-success" id="register-email-success"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="register-password">登录密码</label>
+                            <input type="password" id="register-password" name="password" required 
+                                   placeholder="请输入密码（至少8位）" class="form-input">
+                            <div class="password-strength" id="password-strength">
+                                <div class="strength-bar">
+                                    <div class="strength-fill" id="strength-fill"></div>
+                                </div>
+                                <span class="strength-text" id="strength-text">密码强度</span>
+                            </div>
+                            <span class="form-error" id="register-password-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="register-confirm-password">确认密码</label>
+                            <input type="password" id="register-confirm-password" name="confirmPassword" required 
+                                   placeholder="请再次输入密码" class="form-input">
+                            <span class="form-error" id="register-confirm-password-error"></span>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-full" id="register-btn">
+                                <span class="btn-text">注册账号</span>
+                                <span class="btn-loading" style="display: none;">注册中...</span>
+                            </button>
+                        </div>
+                    </form>
+                    <div class="auth-switch">
+                        <span>已有账号？</span>
+                        <a href="#" id="switch-to-login">立即登录</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 游戏主界面 ==================== -->
+        <div id="game-container" class="game-container" style="display: none;">
+            <header class="game-header">
+                <div class="header-left">
+                    <h1 class="game-title">🀄 山东麻将</h1>
+                </div>
+                <div class="header-center">
+                    <div class="user-info">
+                        <span class="username" id="header-username">玩家</span>
+                        <span class="coins" id="header-coins">💰 0</span>
+                        <span class="user-level-badge" id="header-level-badge">普通用户</span>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="btn btn-secondary" id="speech-toggle-btn" title="语音朗读">
+                        <span>🎤</span>
+                    </button>
+                    <button class="btn btn-secondary" id="recharge-header-btn">
+                        <span>💰</span> 充值
+                    </button>
+                    <button class="btn btn-secondary" id="logout-btn">退出登录</button>
+                </div>
+            </header>
+
+            <main class="game-main">
+                <!-- 状态栏 -->
+                <div class="status-bar">
+                    <strong>🎮 服务器运行正常</strong> | 
+                    <span id="online-count">1,248</span> 位玩家在线 | 
+                    <span id="game-count">8</span> 场游戏进行中
+                </div>
+
+                <!-- 用户信息卡片 -->
+                <div class="user-info-card" id="user-info-card">
+                    <div class="user-avatar">
+                        <span style="font-size: 3rem;">🀄</span>
+                    </div>
+                    <div class="user-details">
+                        <h3 id="display-username">玩家名称</h3>
+                        <div class="user-level" id="user-level-display">
+                            <span class="level-badge normal" id="level-badge">普通用户</span>
+                            <span class="vip-expiry" id="vip-expiry"></span>
+                        </div>
+                        <div class="user-stats-mini">
+                            <span>📊 积分: <strong id="mini-score">0</strong></span>
+                            <span>🎯 胜率: <strong id="mini-winrate">0%</strong></span>
+                            <span>🎮 场次: <strong id="mini-games">0</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 功能区域 -->
+                <div class="action-section">
+                    <h2>🎮 开始游戏</h2>
+                    <div class="action-buttons">
+                        <button class="btn btn-primary btn-lg" id="quick-start-btn">
+                            <span>🚀</span> 快速开始
+                        </button>
+                        <button class="btn btn-vip btn-lg" id="create-room-btn" style="display: none;">
+                            <span>🏠</span> 创建房间
+                        </button>
+                        <button class="btn btn-secondary btn-lg" id="game-rooms-btn">
+                            <span>📋</span> 游戏房间
+                        </button>
+                        <button class="btn btn-secondary btn-lg" id="profile-btn">
+                            <span>👤</span> 个人中心
+                        </button>
+                        <button class="btn btn-secondary btn-lg" id="draw-tile-btn">
+                            <span>🎴</span> 摸牌
+                        </button>
+                        <button class="btn btn-info btn-lg" id="speech-test-btn">
+                            <span>🔊</span> 测试语音
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 房间列表区域 -->
+                <div class="rooms-section" id="rooms-section" style="display: none;">
+                    <h3>🏠 可用房间</h3>
+                    <div class="rooms-tabs">
+                        <button class="tab-btn active" data-tab="public">公共房间</button>
+                        <button class="tab-btn" data-tab="private" id="private-rooms-tab" style="display: none;">我的房间</button>
+                    </div>
+                    <div class="rooms-list" id="rooms-list">
+                        <!-- 房间列表动态生成 -->
+                    </div>
+                </div>
+
+                <!-- 个人中心 -->
+                <div class="profile-section" id="profile-section" style="display: none;">
+                    <h3>👤 个人中心</h3>
+                    <div class="profile-grid">
+                        <div class="profile-card">
+                            <h4>💰 虚拟币充值</h4>
+                            <div class="coin-packages" id="coin-packages">
+                                <!-- 套餐动态生成 -->
+                            </div>
+                        </div>
+                        <div class="profile-card">
+                            <h4>👑 会员充值</h4>
+                            <div class="vip-plans" id="vip-plans">
+                                <!-- VIP套餐动态生成 -->
+                            </div>
+                        </div>
+                        <div class="profile-card">
+                            <h4>📋 充值记录</h4>
+                            <div class="order-history" id="order-history">
+                                <p style="color: var(--text-muted);">暂无充值记录</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 用户统计 -->
+                <div class="user-stats" id="user-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="user-score">0</div>
+                        <div class="stat-label">积分</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="user-level">1</div>
+                        <div class="stat-label">等级</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="user-win-rate">0%</div>
+                        <div class="stat-label">胜率</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="user-games-played">0</div>
+                        <div class="stat-label">游戏场次</div>
+                    </div>
+                </div>
+            </main>
+
+            <footer class="game-footer">
+                <p>© 2026 山东麻将游戏系统 | 现代化棋牌游戏平台</p>
+            </footer>
+        </div>
+
+        <!-- 创建房间弹窗 -->
+        <div class="modal" id="create-room-modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>🏠 创建房间</h3>
+                    <button class="modal-close" id="close-create-room">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="create-room-form">
+                        <div class="form-group">
+                            <label for="room-name">房间名称</label>
+                            <input type="text" id="room-name" class="form-input" placeholder="给房间起个名字">
+                        </div>
+                        <div class="form-group">
+                            <label for="room-type">房间类型</label>
+                            <select id="room-type" class="form-input">
+                                <option value="private">🔒 私密房（需要密码或邀请）</option>
+                                <option value="public">🌐 公共房（所有人可加入）</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="room-password-group" style="display: none;">
+                            <label for="room-password">房间密码</label>
+                            <input type="password" id="room-password" class="form-input" placeholder="设置房间密码（选填）">
+                        </div>
+                        <div class="form-group">
+                            <label for="room-max-players">房间人数</label>
+                            <select id="room-max-players" class="form-input">
+                                <option value="4">4人标准场</option>
+                                <option value="8">8人欢乐场（VIP专属）</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="room-bet">底注金额</label>
+                            <select id="room-bet" class="form-input">
+                                <option value="10">10金币</option>
+                                <option value="100" selected>100金币</option>
+                                <option value="500">500金币</option>
+                                <option value="1000">1000金币</option>
+                            </select>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-full">创建房间</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- 充值弹窗 -->
+        <div class="modal" id="recharge-modal" style="display: none;">
+            <div class="modal-content modal-lg">
+                <div class="modal-header">
+                    <h3>💰 充值中心</h3>
+                    <button class="modal-close" id="close-recharge">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="recharge-tabs">
+                        <button class="tab-btn active" data-recharge="coins">💰 虚拟币充值</button>
+                        <button class="tab-btn" data-recharge="vip">👑 开通VIP</button>
+                    </div>
+                    <div class="recharge-content" id="recharge-content">
+                        <!-- 充值内容动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 通知组件 -->
+        <div class="notification" id="notification"></div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="/js/auth.js"></script>
+    <script src="/js/speech-service.js"></script>
+    <script src="/js/game.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

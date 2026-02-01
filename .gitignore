@@ -1,0 +1,67 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Testing
+coverage/
+.nyc_output/
+
+# Temporary files
+tmp/
+temp/
+
+# Docker
+docker-compose.override.yml
+
+# OS-specific
+*.exe
+*.dll
+*.so
+*.o
+
+# Database
+*.sqlite
+*.db
+
+# Backup files
+*.bak
+*.backup
+
+# OS-specific
+$RECYCLE.BIN/
+System Volume Information/
+
+# IDE files
+*.sublime-*
+
+# Package lock files (optional - keep if using npm)
+# package-lock.json
+
+# OS-specific
+Desktop.ini
+
+# Custom
+nul
