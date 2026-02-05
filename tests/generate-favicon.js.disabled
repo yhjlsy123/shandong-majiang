@@ -1,0 +1,9 @@
+// Generate simple favicon
+const fs = require('fs');
+
+// Simple 32x32 PNG for favicon
+// This is a valid minimal PNG with a simple design
+const faviconBase64 = 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAUElEQVRYhe3OwQkAIBDAsAnqv5O4gV1YuHDhwoULFy5cuHDhwoULFy5cuHDhwoULFy5cuHDhwoULFy5cuHDhwoULFy5cuHDhwoULFy5cuHDhwoULFy5cuHDhwoULFy5cuHDhwoULFy5cuHDhwoULFy5cuHDhwoULFy5cuHDhwoULFy5c+IwVAP3y5w7vAAAAAElFTkSuQmCC';
+
+fs.writeFileSync('favicon.ico', Buffer.from(faviconBase64, 'base64'));
+console.log('✅ favicon.ico created successfully');

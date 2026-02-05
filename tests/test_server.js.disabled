@@ -1,0 +1,46 @@
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const db = require("./database");
+
+const PORT = 3001;
+
+const server = http.createServer((req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
+    if (req.method === "OPTIONS") {
+        res.writeHead(204);
+        res.end();
+        return;
+    }
+
+    const url = new URL(req.url, `http://localhost:${PORT}`);
+    const pathname = url.pathname;
+    const method = req.method;
+
+    console.log(`[${new Date().toLocaleTimeString()}] ${method} ${pathname}`);
+
+    // 够级规则
+    if (pathname === "/api/gouji/rules" && method === "GET") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, data: { name: "山东够级" } }));
+        return;
+    }
+
+    // 健康检查
+    if (pathname === "/api/health" && method === "GET") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, message: "OK" }));
+        return;
+    }
+
+    res.writeHead(404);
+    res.end(JSON.stringify({ success: false }));
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+    console.log(`Test server running on ${PORT}`);
+});

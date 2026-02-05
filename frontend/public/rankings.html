@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <title>排行榜 - 山东麻将</title>
+    <script src="/styles/tailwind.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #2c3e50 50%, #1a1a2e 100%);
+            min-height: 100vh;
+            color: #ecf0f1;
+        }
+        .header {
+            background: linear-gradient(180deg, rgba(30,30,50,0.95) 0%, rgba(20,20,40,0.98) 100%);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid rgba(241,196,15,0.5);
+        }
+        .back-btn {
+            color: #f1c40f;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .page-title {
+            flex: 1;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+        .tabs {
+            display: flex;
+            background: rgba(241,196,15,0.1);
+            border-radius: 10px;
+            padding: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .tab {
+            flex: 1;
+            padding: 0.75rem;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            background: linear-gradient(135deg, #f1c40f, #f39c12);
+            color: #1a1a2e;
+            font-weight: 700;
+        }
+        .ranking-card {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: rgba(30,30,50,0.9);
+            border-radius: 15px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border: 1px solid rgba(241,196,15,0.2);
+            transition: all 0.3s;
+        }
+        .ranking-card:hover {
+            border-color: rgba(241,196,15,0.5);
+        }
+        .ranking-card.top-3 {
+            border-color: rgba(241,196,15,0.5);
+            background: linear-gradient(135deg, rgba(241,196,15,0.1) 0%, rgba(30,30,50,0.9) 100%);
+        }
+        .ranking-rank {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .rank-1 { 
+            background: linear-gradient(135deg, #f1c40f, #f39c12); 
+            color: #1a1a2e;
+            width: 50px;
+            height: 50px;
+            font-size: 1.3rem;
+        }
+        .rank-2 { 
+            background: linear-gradient(135deg, #bdc3c7, #95a5a6); 
+            color: #1a1a2e;
+            width: 48px;
+            height: 48px;
+            font-size: 1.2rem;
+        }
+        .rank-3 { 
+            background: linear-gradient(135deg, #e67e22, #d35400); 
+            color: white;
+            width: 46px;
+            height: 46px;
+            font-size: 1.1rem;
+        }
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .user-info {
+            flex: 1;
+        }
+        .user-name {
+            font-weight: 600;
+            color: #f1c40f;
+            margin-bottom: 0.25rem;
+        }
+        .user-level {
+            font-size: 0.85rem;
+            color: #bdc3c7;
+        }
+        .user-value {
+            text-align: right;
+        }
+        .value-number {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #f1c40f;
+        }
+        .value-label {
+            font-size: 0.75rem;
+            color: #7f8c8d;
+        }
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #f1c40f;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .my-rank-card {
+            background: linear-gradient(135deg, rgba(241,196,15,0.2) 0%, rgba(241,196,15,0.1) 100%);
+            border-radius: 15px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border: 2px solid rgba(241,196,15,0.5);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .my-rank-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .my-rank-value {
+            text-align: right;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span class="back-btn" onclick="window.history.back()">
+            <i class="fas fa-arrow-left"></i> 返回
+        </span>
+        <div class="page-title">🏆 排行榜</div>
+        <div style="width: 60px;"></div>
+    </div>
+    
+    <div class="container">
+        <!-- 我的排名 -->
+        <div class="my-rank-card">
+            <div class="my-rank-info">
+                <div class="user-avatar">🎮</div>
+                <div>
+                    <div class="user-name">我的排名</div>
+                    <div class="user-level">查看你在各排行榜中的位置</div>
+                </div>
+            </div>
+            <div class="my-rank-value">
+                <div class="value-number">#888</div>
+                <div class="value-label">综合排名</div>
+            </div>
+        </div>
+        
+        <!-- Tab切换 -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('coins', this)">💰 金币榜</div>
+            <div class="tab" onclick="switchTab('wins', this)">🏆 胜场榜</div>
+            <div class="tab" onclick="switchTab('level', this)">⭐ 等级榜</div>
+        </div>
+        
+        <!-- 排行榜列表 -->
+        <div id="rankingList"></div>
+    </div>
+
+    <script>
+        let rankingsData = null;
+        let currentTab = 'coins';
+        const tabConfig = {
+            coins: { title: '金币排行', icon: '💰', api: '/api/rankings/coins', valueLabel: '金币' },
+            wins: { title: '胜场排行', icon: '🏆', api: '/api/rankings/wins', valueLabel: '胜场' },
+            level: { title: '等级排行', icon: '⭐', api: '/api/rankings/level', valueLabel: 'Lv.' }
+        };
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            loadRankings();
+        });
+        
+        async function loadRankings() {
+            try {
+                const api = tabConfig[currentTab].api;
+                const response = await fetch(api);
+                if (!response.ok) throw new Error('网络请求失败');
+                const data = await response.json();
+
+                if (data.success && data.data) {
+                    rankingsData = data.data;
+                    renderRankings();
+                } else {
+                    showEmptyState();
+                }
+            } catch (error) {
+                console.error('加载排行榜失败:', error);
+                showEmptyState();
+            }
+        }
+
+        function showEmptyState() {
+            document.getElementById('rankingList').innerHTML = '<div class="empty-state"><i class="fas fa-list"></i><p>暂无排行数据</p></div>';
+        }
+        
+        function renderRankings() {
+            if (!rankingsData || !rankingsData.rankings) {
+                document.getElementById('rankingList').innerHTML = '<div class="empty-state"><i class="fas fa-list"></i><p>暂无排行数据</p></div>';
+                return;
+            }
+            
+            const rankings = rankingsData.rankings;
+            document.getElementById('rankingList').innerHTML = rankings.map((user, index) => {
+                const rank = index + 1;
+                const rankClass = rank <= 3 ? `rank-${rank}` : '';
+                const cardClass = rank <= 3 ? 'top-3' : '';
+                
+                return `
+                    <div class="ranking-card ${cardClass}">
+                        <div class="ranking-rank ${rankClass}">${rank}</div>
+                        <div class="user-avatar">${user.avatar}</div>
+                        <div class="user-info">
+                            <div class="user-name">${user.nickname}</div>
+                            <div class="user-level">${currentTab === 'wins' ? `${user.value} 胜场` : ''}</div>
+                        </div>
+                        <div class="user-value">
+                            <div class="value-number">${user.value.toLocaleString()}</div>
+                            <div class="value-label">${tabConfig[currentTab].valueLabel}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function switchTab(tab, el) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            if (el) {
+                el.classList.add('active');
+            } else {
+                document.querySelector('.tab').classList.add('active');
+            }
+            loadRankings();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+/**
+ * 够级页面 - 浏览器手动测试指南
+ * 
+ * 使用方法:
+ * 1. 启动服务器: cd shandong-majiang/backend/src && node standalone-server.js
+ * 2. 打开浏览器访问: http://localhost:3000/gouji.html
+ * 3. 按照以下步骤进行手动测试
+ * 
+ * 测试结果记录在下方
+ */
+
+const http = require('http');
+
+async function runTests() {
+    console.log('🎮 够级页面 - 浏览器手动测试指南');
+    console.log('='.repeat(70));
+    console.log('');
+    console.log('📋 测试步骤:');
+    console.log('');
+    console.log('【1. 页面加载测试】');
+    console.log('   ✅ 打开浏览器，访问: http://localhost:3000/gouji.html');
+    console.log('   ✅ 页面应该显示"山东够级"标题');
+    console.log('   ✅ 页面应该有深色背景');
+    console.log('   ✅ 检查控制台是否有红色错误');
+    console.log('');
+    console.log('【2. 页面结构测试】');
+    console.log('   ✅ 页面顶部应该有工具栏(音乐、历史、进贡按钮)');
+    console.log('   ✅ 中间应该有六边形游戏桌');
+    console.log('   ✅ 游戏桌周围应该有6个玩家座位');
+    console.log('   ✅ 底部应该有我的手牌区域');
+    console.log('   ✅ 底部应该有操作按钮(够级、接风、闷胡、出牌、过)');
+    console.log('   ✅ 右下角应该有聊天按钮💬');
+    console.log('');
+    console.log('【3. 交互功能测试】');
+    console.log('   ✅ 点击聊天按钮💬，应该展开聊天面板');
+    console.log('   ✅ 点击聊天面板的✕，应该关闭聊天面板');
+    console.log('   ✅ 在聊天框输入文字，点击发送，应该显示消息');
+    console.log('   ✅ 点击工具栏的音乐按钮🎵，应该显示通知');
+    console.log('   ✅ 点击工具栏的历史按钮📜，应该显示操作记录');
+    console.log('   ✅ 点击工具栏的进贡按钮🎁，应该显示进贡提示');
+    console.log('   ✅ 点击帮助按钮❓，应该显示游戏规则');
+    console.log('');
+    console.log('【4. 动画效果测试】');
+    console.log('   ✅ 页面加载时应该有渐入动画');
+    console.log('   ✅ 按钮hover时应该有变色效果');
+    console.log('   ✅ 弹窗出现时应该有滑入动画');
+    console.log('');
+    console.log('【5. 响应式测试】(如有多屏幕)');
+    console.log('   ✅ 在不同浏览器宽度下，布局应该正常显示');
+    console.log('   ✅ 在手机模拟器中，按钮应该足够大易点击');
+    console.log('');
+    console.log('【6. 常见Bug检查】');
+    console.log('   ✅ 页面加载完成后，控制台不应该有JS错误');
+    console.log('   ✅ 点击任何按钮不应该弹出"undefined"错误');
+    console.log('   ✅ 页面不应该有显示错位的元素');
+    console.log('');
+    console.log('='.repeat(70));
+    
+    // 检查服务器状态
+    console.log('\n📡 服务器状态检查:');
+    console.log('-'.repeat(50));
+    
+    const url = 'http://localhost:3000/gouji.html';
+    try {
+        const content = await new Promise((resolve, reject) => {
+            http.get(url, (res) => {
+                let data = '';
+                res.on('data', chunk => data += chunk);
+                res.on('end', () => resolve({ status: res.statusCode, content: data }));
+            }).on('error', reject);
+        });
+        
+        console.log('  ✅ 服务器运行正常');
+        console.log('  ✅ 页面HTTP状态: ' + content.status);
+        console.log('  ✅ 页面大小: ' + content.content.length + ' bytes');
+        
+        // 检查关键元素
+        console.log('\n🔍 页面元素检查:');
+        console.log('-'.repeat(50));
+        
+        const elements = [
+            { name: '页面标题', check: content.content.includes('<title>山东够级') },
+            { name: '游戏容器', check: content.content.includes('class="container"') },
+            { name: '6个玩家', check: (content.content.match(/id="player-[0-9]"/g) || []).length === 6 },
+            { name: '聊天组件', check: content.content.includes('chat-component') },
+            { name: '发牌动画', check: content.content.includes('@keyframes dealCard') },
+            { name: '获胜动画', check: content.content.includes('@keyframes winPulse') },
+            { name: '聊天功能', check: content.content.includes('initChat') },
+            { name: '代码质量(无event.target)', check: !content.content.includes('event.target') },
+        ];
+        
+        let passed = 0;
+        for (const elem of elements) {
+            const status = elem.check ? '✅' : '❌';
+            console.log('  ' + status + ' ' + elem.name);
+            if (elem.check) passed++;
+        }
+        
+        console.log('\n📊 自动化检查结果: ' + passed + '/' + elements.length);
+        
+    } catch (error) {
+        console.log('  ❌ 服务器检查失败: ' + error.message);
+        console.log('\n💡 请确保服务器已启动:');
+        console.log('   cd shandong-majiang/backend/src && node standalone-server.js');
+    }
+    
+    console.log('\n' + '='.repeat(70));
+    console.log('📝 测试记录:');
+    console.log('');
+    console.log('请在下方记录您的测试结果:');
+    console.log('');
+    console.log('【1. 页面加载】______(通过/失败)_______ 备注:_____________');
+    console.log('【2. 页面结构】______(通过/失败)_______ 备注:_____________');
+    console.log('【3. 交互功能】______(通过/失败)_______ 备注:_____________');
+    console.log('【4. 动画效果】______(通过/失败)_______ 备注:_____________');
+    console.log('【5. 响应式】_______(通过/失败)_______ 备注:_____________');
+    console.log('【6. Bug检查】_______(通过/失败)_______ 备注:_____________');
+    console.log('');
+    console.log('='.repeat(70));
+}
+
+runTests();

@@ -1,10 +1,6 @@
 // 山东麻将 - 游戏模块
 
-class GameManager {
-    constructor() {
-        this.baseURL = '';
-        this.setupEventListeners();
-    }
+        this.baseURL = '/api/game';
 
     // 设置事件监听器
     setupEventListeners() {

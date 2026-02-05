@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 够级页面 - 手动测试工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #ecf0f1;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #ffd700; text-align: center; margin-bottom: 30px; }
+        .info-box {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,215,0,0.3);
+        }
+        .info-box h2 { color: #4ecdc4; margin-bottom: 15px; }
+        .links { display: flex; gap: 15px; flex-wrap: wrap; margin-top: 15px; }
+        .link-btn {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            padding: 12px 24px;
+            border-radius: 8px;
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        .link-btn:hover { transform: scale(1.05); }
+        .checklist {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        .checklist h3 { color: #ffd700; margin-bottom: 15px; }
+        .check-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            margin-bottom: 8px;
+            border-radius: 5px;
+        }
+        .check-item input { margin-right: 15px; width: 20px; height: 20px; cursor: pointer; }
+        .check-item label { cursor: pointer; flex: 1; }
+        .check-item span { color: #7f8c8d; font-size: 0.9em; }
+        .section { margin-bottom: 30px; }
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+        .status.good { background: #27ae60; }
+        .status.bad { background: #e74c3c; }
+        .status.warn { background: #f39c12; }
+        .progress {
+            background: rgba(255,255,255,0.1);
+            height: 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        .progress-bar {
+            background: linear-gradient(90deg, #4ecdc4, #44a08d);
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            transition: width 0.5s;
+        }
+        .notes {
+            background: rgba(231,76,60,0.2);
+            border-left: 4px solid #e74c3c;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 0 10px 10px 0;
+        }
+        .notes h4 { color: #e74c3c; margin-bottom: 10px; }
+        .screenshot-area {
+            background: rgba(0,0,0,0.3);
+            border: 2px dashed rgba(255,255,255,0.2);
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 山东够级 - 浏览器手动测试工具</h1>
+
+        <div class="info-box">
+            <h2>📡 服务器状态</h2>
+            <p>✅ 服务器正在运行 (端口 3000)</p>
+            <div class="links">
+                <a href="http://localhost:3000/gouji.html" target="_blank" class="link-btn">🎰 打开够级页面</a>
+                <a href="http://localhost:3000/mahjong.html" target="_blank" class="link-btn">🀄 打开麻将页面</a>
+                <a href="http://localhost:3000/game.html" target="_blank" class="link-btn">🏠 打开游戏大厅</a>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="checklist">
+                <h3>📋 测试进度 <span class="progress-text">0/25</span></h3>
+                <div class="progress">
+                    <div class="progress-bar" style="width: 0%">0%</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="checklist">
+                <h3>📱 第一部分: 页面加载测试</h3>
+                <p style="color: #7f8c8d; margin-bottom: 15px;">打开 http://localhost:3000/gouji.html 后，检查以下项目:</p>
+
+                <div class="check-item">
+                    <input type="checkbox" id="test1-1" onchange="updateProgress()">
+                    <label for="test1-1">1. 浏览器标签显示 "山东够级游戏" 标题</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test1-2" onchange="updateProgress()">
+                    <label for="test1-2">2. 页面显示深色渐变背景</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test1-3" onchange="updateProgress()">
+                    <label for="test1-3">3. 页面内容居中显示，布局完整</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test1-4" onchange="updateProgress()">
+                    <label for="test1-4">4. 控制台无红色错误 (按F12查看)</label>
+                </div>
+            </div>
+
+            <div class="checklist">
+                <h3>🎯 第二部分: 页面结构测试</h3>
+
+                <div class="check-item">
+                    <input type="checkbox" id="test2-1" onchange="updateProgress()">
+                    <label for="test2-1">5. 顶部工具栏显示 (音乐🎵/历史📜/进贡🎁/帮助❓)</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test2-2" onchange="updateProgress()">
+                    <label for="test2-2">6. 房间信息显示 (右侧房间号和用户名)</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test2-3" onchange="updateProgress()">
+                    <label for="test2-3">7. 中央六边形游戏桌显示正常</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test2-4" onchange="updateProgress()">
+                    <label for="test2-4">8. 6个玩家座位围绕游戏桌 (F-A, F-B)</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test2-5" onchange="updateProgress()">
+                    <label for="test2-5">9. 底部显示我的手牌区域 (扇形布局)</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test2-6" onchange="updateProgress()">
+                    <label for="test2-6">10. 操作按钮显示 (够级/接风/闷胡/出牌/过)</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test2-7" onchange="updateProgress()">
+                    <label for="test2-7">11. 右下角聊天按钮💬可见</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test2-8" onchange="updateProgress()">
+                    <label for="test2-8">12. 底部状态条显示 (轮次/当前/已走科)</label>
+                </div>
+            </div>
+
+            <div class="checklist">
+                <h3>💬 第三部分: 聊天功能测试</h3>
+
+                <div class="check-item">
+                    <input type="checkbox" id="test3-1" onchange="updateProgress()">
+                    <label for="test3-1">13. 点击💬按钮，聊天面板展开</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test3-2" onchange="updateProgress()">
+                    <label for="test3-2">14. 点击✕按钮，聊天面板关闭</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test3-3" onchange="updateProgress()">
+                    <label for="test3-3">15. 输入文字后点击发送，消息显示</label>
+                </div>
+            </div>
+
+            <div class="checklist">
+                <h3>🔧 第四部分: 工具栏功能测试</h3>
+
+                <div class="check-item">
+                    <input type="checkbox" id="test4-1" onchange="updateProgress()">
+                    <label for="test4-1">16. 点击🎵音乐按钮，显示通知</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test4-2" onchange="updateProgress()">
+                    <label for="test4-2">17. 点击📜历史按钮，显示记录弹窗</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test4-3" onchange="updateProgress()">
+                    <label for="test4-3">18. 点击🎁进贡按钮，显示进贡提示</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test4-4" onchange="updateProgress()">
+                    <label for="test4-4">19. 点击❓帮助按钮，显示规则弹窗</label>
+                </div>
+            </div>
+
+            <div class="checklist">
+                <h3>✨ 第五部分: 动画效果测试</h3>
+
+                <div class="check-item">
+                    <input type="checkbox" id="test5-1" onchange="updateProgress()">
+                    <label for="test5-1">20. 页面加载时有渐入动画</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test5-2" onchange="updateProgress()">
+                    <label for="test5-2">21. 按钮hover时有变色过渡效果</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test5-3" onchange="updateProgress()">
+                    <label for="test5-3">22. 弹窗出现时有滑入动画</label>
+                </div>
+            </div>
+
+            <div class="checklist">
+                <h3>🐛 第六部分: Bug检查</h3>
+
+                <div class="check-item">
+                    <input type="checkbox" id="test6-1" onchange="updateProgress()">
+                    <label for="test6-1">23. 点击任意按钮不报undefined错误</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test6-2" onchange="updateProgress()">
+                    <label for="test6-2">24. 页面元素无重叠/缺失</label>
+                </div>
+                <div class="check-item">
+                    <input type="checkbox" id="test6-3" onchange="updateProgress()">
+                    <label for="test6-3">25. 中文字体显示正常无乱码</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="notes">
+            <h4>⚠️ 测试注意事项</h4>
+            <ul style="margin-left: 20px; margin-top: 10px;">
+                <li>测试前请<strong>关闭开发者工具</strong> (按F12)</li>
+                <li>模拟普通用户操作，不要刻意寻找边界情况</li>
+                <li>发现问题请截图并记录具体位置和复现步骤</li>
+                <li>每个测试项只需确认"通过"或"失败"</li>
+            </ul>
+        </div>
+
+        <div class="screenshot-area">
+            <h3>📸 测试完成后截图保存</h3>
+            <p style="color: #7f8c8d; margin-top: 10px;">
+                按 PrtScn 键截图，保存测试结果
+            </p>
+        </div>
+    </div>
+
+    <script>
+        function updateProgress() {
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+            const checked = document.querySelectorAll('input[type="checkbox"]:checked');
+            const percentage = Math.round((checked.length / checkboxes.length) * 100);
+
+            document.querySelector('.progress-bar').style.width = percentage + '%';
+            document.querySelector('.progress-bar').textContent = checked.length + '/' + checkboxes.length + ' (' + percentage + '%)';
+            document.querySelector('.progress-text').textContent = checked.length + '/' + checkboxes.length;
+
+            // Check if all passed
+            if (percentage === 100) {
+                document.querySelector('.progress-bar').style.background = 'linear-gradient(90deg, #27ae60, #2ecc71)';
+            }
+        }
+    </script>
+</body>
+</html>

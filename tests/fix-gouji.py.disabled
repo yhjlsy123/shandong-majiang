@@ -1,0 +1,29 @@
+import re
+
+with open('D:/Users/opencode-windows-x64/shandong-majiang/backend/src/modules/game/gouji/gouji-service.js', 'r', encoding='utf-8') as f:
+    content = f.read()
+
+# 修复 res.json({...}) 为 res.writeHead + res.end
+content = re.sub(
+    r'return\s+res\.status\((\d+)\)\.json\(([^;]+)\);',
+    lambda m: f'res.writeHead({m.group(1)}, {{"Content-Type": "application/json; charset=utf-8"}});\n        res.end(JSON.stringify({{{m.group(2)}}}));',
+    content
+)
+
+content = re.sub(
+    r'return\s+res\.status\((\d+)\)\.json\(([^}]+)\}',
+    lambda m: f'res.writeHead({m.group(1)}, {{"Content-Type": "application/json; charset=utf-8"}});\n        res.end(JSON.stringify({{{m.group(2)}}}}});',
+    content
+)
+
+# 修复 res.json({...}) 不带return的
+content = re.sub(
+    r'\n\s*res\.json\(\{',
+    lambda m: f'\n    res.writeHead(200, {{"Content-Type": "application/json; charset=utf-8"}});\n    res.end(JSON.stringify({{',
+    content
+)
+
+with open('D:/Users/opencode-windows-x64/shandong-majiang/backend/src/modules/game/gouji/gouji-service.js', 'w', encoding='utf-8') as f:
+    f.write(content)
+
+print("Fixed!")

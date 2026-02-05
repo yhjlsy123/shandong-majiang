@@ -1,0 +1,185 @@
+const http = require('http');
+const fs = require('fs');
+
+const pages = [
+    { name: '登录页面', path: '/login.html', critical: true },
+    { name: '注册页面', path: '/register.html', critical: true },
+    { name: '游戏大厅', path: '/game.html', critical: true },
+    { name: '麻将房间', path: '/mahjong.html', critical: true },
+    { name: '够级房间', path: '/gouji.html', critical: true }
+];
+
+async function fetchPage(path) {
+    return new Promise((resolve, reject) => {
+        http.get('http://localhost:3000' + path, (res) => {
+            let data = '';
+            res.on('data', chunk => data += chunk);
+            res.on('end', () => resolve({ path, status: res.statusCode, content: data }));
+        }).on('error', reject);
+    });
+}
+
+async function runTests() {
+    console.log('🎮 山东麻将 - 全流程代码预检\n');
+    console.log('='.repeat(70));
+
+    const results = [];
+
+    for (const page of pages) {
+        console.log(`\n📄 检查: ${page.name} (${page.path})`);
+        console.log('-'.repeat(50));
+
+        try {
+            const result = await fetchPage(page.path);
+            const content = result.content;
+
+            if (result.status !== 200) {
+                console.log(`  ❌ HTTP状态: ${result.status} (应该为200)`);
+                results.push({ ...page, status: 'FAIL', issues: ['HTTP ' + result.status] });
+                continue;
+            }
+            console.log(`  ✅ HTTP状态: 200`);
+            console.log(`  📄 大小: ${content.length} bytes`);
+
+            // 检查常见问题
+            const issues = [];
+
+            // 1. 检查 event.target
+            if (content.includes('event.target')) {
+                issues.push('⚠️  使用了 event.target (可能报错)');
+            }
+
+            // 2. 检查 as any
+            if (content.includes('as any')) {
+                issues.push('⚠️  使用了 as any (类型安全问题)');
+            }
+
+            // 3. 检查空的catch块
+            if (content.match(/catch\s*\([^)]*\)\s*\{\s*\}/g)) {
+                issues.push('⚠️  发现空的catch块');
+            }
+
+            // 4. 检查DOMContentLoaded
+            if (!content.includes('DOMContentLoaded')) {
+                issues.push('⚠️  没有DOMContentLoaded事件');
+            }
+
+            // 5. 检查表单元素
+            if (page.path === '/login.html' || page.path === '/register.html') {
+                const hasForm = content.includes('id="loginForm"') || content.includes('id="registerForm"');
+                if (!hasForm) issues.push('❌ 缺少表单元素');
+                else console.log(`  ✅ 登录/注册表单存在`);
+
+                const hasSubmit = content.includes('type="submit"');
+                if (!hasSubmit) issues.push('⚠️  缺少提交按钮');
+            }
+
+            // 6. 检查游戏页面特定元素
+            if (page.path === '/mahjong.html') {
+                const hasContainer = content.includes('class="game-container"');
+                const hasPlayerArea = content.includes('player-area');
+                const hasActionButtons = content.includes('action-buttons');
+                if (!hasContainer) issues.push('❌ 缺少游戏容器');
+                if (!hasPlayerArea) issues.push('⚠️  缺少玩家区域');
+                if (!hasActionButtons) issues.push('⚠️  缺少操作按钮');
+                else console.log(`  ✅ 游戏容器、玩家区域、操作按钮都存在`);
+            }
+
+            // 7. 检查够级页面特定元素
+            if (page.path === '/gouji.html') {
+                const hasContainer = content.includes('class="container"');
+                const hasPlayers = content.includes('player-seat');
+                const hasChat = content.includes('chat-component');
+                if (!hasContainer) issues.push('❌ 缺少游戏容器');
+                if (!hasPlayers) issues.push('❌ 缺少玩家座位');
+                if (!hasChat) issues.push('❌ 缺少聊天组件');
+                else console.log(`  ✅ 游戏容器、玩家座位、聊天组件都存在`);
+
+                // 检查动画
+                if (content.includes('@keyframes dealCard')) {
+                    console.log(`  ✅ 发牌动画存在`);
+                }
+                if (content.includes('@keyframes winPulse')) {
+                    console.log(`  ✅ 获胜动画存在`);
+                }
+            }
+
+            // 8. 检查大厅页面
+            if (page.path === '/game.html') {
+                const hasMahjong = content.includes('mahjong-area') || content.includes('mahjong-tiles');
+                const hasGouji = content.includes('goujiTab') || content.includes('goujiRoomsSection');
+                if (!hasMahjong) issues.push('⚠️  缺少麻将区域');
+                if (!hasGouji) issues.push('⚠️  缺少够级区域');
+                else console.log(`  ✅ 麻将和够级入口都存在`);
+            }
+
+            // 输出问题
+            if (issues.length > 0) {
+                console.log(`  📋 发现的问题:`);
+                issues.forEach(issue => console.log(`    ${issue}`));
+                results.push({ ...page, status: issues.some(i => i.startsWith('❌')) ? 'FAIL' : 'WARN', issues });
+            } else {
+                console.log(`  ✅ 未发现明显问题`);
+                results.push({ ...page, status: 'PASS', issues: [] });
+            }
+
+        } catch (error) {
+            console.log(`  ❌ 请求失败: ${error.message}`);
+            results.push({ ...page, status: 'ERROR', issues: [error.message] });
+        }
+    }
+
+    // 生成报告
+    console.log('\n' + '='.repeat(70));
+    console.log('📊 测试汇总\n');
+
+    const pass = results.filter(r => r.status === 'PASS').length;
+    const warn = results.filter(r => r.status === 'WARN').length;
+    const fail = results.filter(r => r.status === 'FAIL').length;
+    const error = results.filter(r => r.status === 'ERROR').length;
+
+    console.log(`  ✅ 通过: ${pass}`);
+    console.log(`  ⚠️  警告: ${warn}`);
+    console.log(`  ❌ 失败: ${fail}`);
+    console.log(`  🔴 错误: ${error}`);
+
+    console.log('\n' + '='.repeat(70));
+    console.log('📝 用户实际测试建议:\n');
+    console.log('1. 打开浏览器访问: http://localhost:3000/login.html');
+    console.log('2. 测试注册流程 -> 登录流程');
+    console.log('3. 进入游戏大厅 -> 选择麻将/够级房间');
+    console.log('4. 在游戏房间内测试各种交互功能');
+    console.log('5. 关注控制台是否有红色错误');
+
+    // 保存报告
+    fs.writeFileSync('FULL_FLOW_TEST_REPORT.md', generateMarkdownReport(results));
+    console.log('\n📄 详细报告已保存: FULL_FLOW_TEST_REPORT.md');
+}
+
+function generateMarkdownReport(results) {
+    let md = `# 山东麻将 - 全流程测试报告\n\n`;
+    md += `**测试时间**: ${new Date().toLocaleString('zh-CN')}\n\n`;
+
+    md += `## 页面检查结果\n\n`;
+    md += `| 页面 | 状态 | 问题数 |\n`;
+    md += `|------|------|--------|\n`;
+    for (const r of results) {
+        const icon = r.status === 'PASS' ? '✅' : r.status === 'WARN' ? '⚠️' : r.status === 'FAIL' ? '❌' : '🔴';
+        md += `| ${r.name} | ${icon} ${r.status} | ${r.issues.length} |\n`;
+    }
+
+    md += `\n## 详细问题\n\n`;
+    for (const r of results) {
+        if (r.issues.length > 0) {
+            md += `### ${r.name}\n`;
+            for (const issue of r.issues) {
+                md += `- ${issue}\n`;
+            }
+            md += `\n`;
+        }
+    }
+
+    return md;
+}
+
+runTests().catch(console.error);

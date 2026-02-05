@@ -1,0 +1,381 @@
+/**
+ * 山东麻将 - API 业务流程测试
+ * 测试流程：注册 → 登录 → 房间相关API → 游戏相关API
+ */
+
+const http = require('http');
+const fs = require('fs');
+
+const BASE_URL = 'http://localhost:3000';
+const TIMEOUT = 10000;
+
+// 测试报告
+const report = {
+  startTime: new Date(),
+  tests: [],
+  errors: [],
+  apiCalls: []
+};
+
+async function log(message, type = 'info') {
+  const timestamp = new Date().toLocaleTimeString();
+  const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : type === 'warn' ? '⚠️' : 'ℹ️';
+  console.log(`[${timestamp}] ${prefix} ${message}`);
+  
+  if (type === 'error') {
+    report.errors.push({ time: timestamp, message });
+  }
+}
+
+function httpRequest(method, path, data = null) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(path, BASE_URL);
+    
+    const options = {
+      hostname: url.hostname,
+      port: url.port,
+      path: url.pathname,
+      method: method,
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    };
+    
+    const req = http.request(options, (res) => {
+      let body = '';
+      res.on('data', chunk => body += chunk);
+      res.on('end', () => {
+        report.apiCalls.push({
+          method,
+          path,
+          status: res.statusCode,
+          success: res.statusCode >= 200 && res.statusCode < 400
+        });
+        
+        try {
+          const json = body ? JSON.parse(body) : null;
+          resolve({ status: res.statusCode, data: json, success: res.statusCode >= 200 && res.statusCode < 400 });
+        } catch (e) {
+          resolve({ status: res.statusCode, data: body, success: res.statusCode >= 200 && res.statusCode < 400 });
+        }
+      });
+    });
+    
+    req.on('error', (e) => {
+      report.apiCalls.push({
+        method,
+        path,
+        status: 'ERROR',
+        success: false,
+        error: e.message
+      });
+      reject(e);
+    });
+    
+    req.setTimeout(TIMEOUT, () => {
+      req.destroy();
+      reject(new Error('Request timeout'));
+    });
+    
+    if (data) {
+      req.write(JSON.stringify(data));
+    }
+    
+    req.end();
+  });
+}
+
+async function addTestResult(name, passed, details = '') {
+  report.tests.push({
+    name,
+    passed,
+    details,
+    time: new Date().toLocaleTimeString()
+  });
+  log(`${passed ? '✅' : '❌'} ${name}${details ? ': ' + details : ''}`, passed ? 'success' : 'error');
+}
+
+async function testAPIConnection() {
+  log('测试 API 连接...');
+  
+  try {
+    const result = await httpRequest('GET', '/api/health');
+    addTestResult('API 服务器连接', result.success, `状态码: ${result.status}`);
+    return result.success;
+  } catch (error) {
+    log(`API 连接失败: ${error.message}`, 'error');
+    addTestResult('API 服务器连接', false, error.message);
+    return false;
+  }
+}
+
+async function testRegistration() {
+  log('测试用户注册...');
+  
+  const timestamp = Date.now();
+  const testUser = {
+    username: `testuser_${timestamp}`,
+    email: `test_${timestamp}@example.com`,
+    phone: `138${String(timestamp).slice(-8)}`,
+    password: 'Test123456'
+  };
+  
+  try {
+    const result = await httpRequest('POST', '/api/auth/register', testUser);
+    
+    if (result.success) {
+      addTestResult('用户注册', true, JSON.stringify(result.data).substring(0, 100));
+      return testUser;
+    } else if (result.status === 400 && result.data?.message?.includes('已存在')) {
+      addTestResult('用户注册', true, '用户已存在（使用现有用户）');
+      return null; // 用户已存在
+    } else {
+      addTestResult('用户注册', false, `状态码: ${result.status}, ${JSON.stringify(result.data)}`);
+      return null;
+    }
+  } catch (error) {
+    log(`注册失败: ${error.message}`, 'error');
+    addTestResult('用户注册', false, error.message);
+    return null;
+  }
+}
+
+async function testLogin(user) {
+  log('测试用户登录...');
+  
+  if (!user) {
+    // 使用默认测试用户
+    user = {
+      username: 'testuser_demo',
+      password: 'Test123456'
+    };
+  }
+  
+  try {
+    const result = await httpRequest('POST', '/api/auth/login', user);
+    
+    if (result.success && result.data?.token) {
+      addTestResult('用户登录', true, `Token: ${result.data.token.substring(0, 20)}...`);
+      return result.data.token;
+    } else if (result.success && result.data?.data?.token) {
+      // 嵌套数据结构的情况
+      addTestResult('用户登录', true, `Token: ${result.data.data.token.substring(0, 20)}...`);
+      return result.data.data.token;
+    } else {
+      addTestResult('用户登录', false, `状态码: ${result.status}, ${JSON.stringify(result.data)}`);
+      return null;
+    }
+  } catch (error) {
+    log(`登录失败: ${error.message}`, 'error');
+    addTestResult('用户登录', false, error.message);
+    return null;
+  }
+}
+
+async function testRoomsAPI() {
+  log('测试房间相关 API...');
+  
+  try {
+    // 获取房间列表
+    const roomsResult = await httpRequest('GET', '/api/rooms');
+    addTestResult('获取房间列表', roomsResult.success, `找到 ${roomsResult.data?.length || 0} 个房间`);
+    
+    if (roomsResult.data?.length > 0) {
+      const room = roomsResult.data[0];
+      
+      // 测试加入房间
+      const joinResult = await httpRequest('POST', '/api/game/join', { roomId: room.id });
+      addTestResult('加入房间', joinResult.success, joinResult.data?.message || '');
+      
+      return room.id;
+    }
+    
+    return null;
+  } catch (error) {
+    log(`房间 API 测试失败: ${error.message}`, 'error');
+    addTestResult('房间相关 API', false, error.message);
+    return null;
+  }
+}
+
+async function testPaymentAPI() {
+  log('测试支付相关 API...');
+  
+  try {
+    // VIP 套餐
+    const vipResult = await httpRequest('GET', '/api/payment/vip-plans');
+    addTestResult('获取 VIP 套餐', vipResult.success, `找到 ${vipResult.data?.length || 0} 个套餐`);
+    
+    // 金币套餐
+    const coinResult = await httpRequest('GET', '/api/payment/coin-packages');
+    addTestResult('获取金币套餐', coinResult.success, `找到 ${coinResult.data?.length || 0} 个套餐`);
+    
+    // 创建订单
+    if (coinResult.data?.length > 0) {
+      const orderResult = await httpRequest('POST', '/api/payment/create-order', {
+        packageId: coinResult.data[0].id,
+        paymentMethod: 'alipay'
+      });
+      addTestResult('创建订单', orderResult.success, orderResult.data?.orderId || '');
+    }
+    
+  } catch (error) {
+    log(`支付 API 测试失败: ${error.message}`, 'error');
+    addTestResult('支付相关 API', false, error.message);
+  }
+}
+
+async function testUserAPI(token) {
+  log('测试用户相关 API...');
+  
+  try {
+    // 获取用户信息
+    const profileResult = await httpRequest('GET', '/api/user/profile');
+    addTestResult('获取用户信息', profileResult.success, profileResult.data?.username || '');
+    
+    // 获取游戏记录
+    const recordsResult = await httpRequest('GET', '/api/user/gameRecords');
+    addTestResult('获取游戏记录', recordsResult.success, `找到 ${recordsResult.data?.length || 0} 条记录`);
+    
+  } catch (error) {
+    log(`用户 API 测试失败: ${error.message}`, 'error');
+    addTestResult('用户相关 API', false, error.message);
+  }
+}
+
+async function testPageAccessibility() {
+  log('测试页面可访问性...');
+  
+  const pages = [
+    '/login.html',
+    '/register.html',
+    '/game.html',
+    '/mahjong.html',
+    '/gouji.html',
+    '/profile.html',
+    '/game-records.html',
+    '/recharge.html',
+    '/vip.html'
+  ];
+  
+  for (const page of pages) {
+    try {
+      const result = await httpRequest('GET', page);
+      const isHTML = result.data?.includes('<!DOCTYPE') || result.data?.includes('<html');
+      addTestResult(`页面 ${page}`, result.success, result.data?.substring(0, 50) || `长度: ${result.data?.length || 0}`);
+    } catch (error) {
+      addTestResult(`页面 ${page}`, false, error.message);
+    }
+  }
+}
+
+async function generateReport() {
+  report.endTime = new Date();
+  report.duration = report.endTime - report.startTime;
+  report.summary = {
+    total: report.tests.length,
+    passed: report.tests.filter(t => t.passed).length,
+    failed: report.tests.filter(t => !t.passed).length,
+    passRate: report.tests.length > 0 
+      ? `${((report.tests.filter(t => t.passed).length / report.tests.length) * 100).toFixed(1)}%`
+      : 'N/A'
+  };
+  
+  // 保存报告
+  fs.writeFileSync(
+    'test_report.json',
+    JSON.stringify(report, null, 2)
+  );
+  
+  // 输出报告摘要
+  console.log('\n' + '='.repeat(60));
+  console.log('📊 测试报告摘要');
+  console.log('='.repeat(60));
+  console.log(`总测试数: ${report.summary.total}`);
+  console.log(`通过: ${report.summary.passed}`);
+  console.log(`失败: ${report.summary.failed}`);
+  console.log(`通过率: ${report.summary.passRate}`);
+  console.log(`API 调用次数: ${report.apiCalls.length}`);
+  console.log(`耗时: ${(report.duration / 1000).toFixed(2)}秒`);
+  
+  if (report.errors.length > 0) {
+    console.log('\n错误列表:');
+    report.errors.forEach(e => console.log(`  - [${e.time}] ${e.message}`));
+  }
+  
+  console.log('\nAPI 调用详情:');
+  report.apiCalls.forEach((call, i) => {
+    const status = call.status === 'ERROR' ? '❌' : (call.success ? '✅' : '❌');
+    console.log(`  ${status} ${call.method} ${call.path} - ${call.status}`);
+  });
+  
+  console.log('='.repeat(60));
+  console.log(`详细报告已保存到: test_report.json`);
+}
+
+async function main() {
+  log('🀄 开始山东麻将 API 业务流程测试...');
+  log(`测试时间: ${report.startTime.toLocaleString()}`);
+  
+  try {
+    // 1. 测试 API 连接
+    log('\n📡 步骤1: 测试 API 连接');
+    const connected = await testAPIConnection();
+    
+    if (!connected) {
+      log('❌ 无法连接到 API 服务器，请确保服务器已启动', 'error');
+      await generateReport();
+      return;
+    }
+    
+    // 2. 测试用户注册
+    log('\n📝 步骤2: 测试用户注册');
+    const user = await testRegistration();
+    
+    // 3. 测试用户登录
+    log('\n🔐 步骤3: 测试用户登录');
+    const token = await testLogin(user);
+    
+    // 4. 测试房间 API
+    log('\️⃣ 步骤4: 测试房间相关 API');
+    await testRoomsAPI();
+    
+    // 5. 测试用户 API
+    log('\n👤 步骤5: 测试用户相关 API');
+    await testUserAPI(token);
+    
+    // 6. 测试支付 API
+    log('\n💰 步骤6: 测试支付相关 API');
+    await testPaymentAPI();
+    
+    // 7. 测试页面可访问性
+    log('\n📄 步骤7: 测试页面可访问性');
+    await testPageAccessibility();
+    
+    // 8. 总结和建议
+    log('\n📋 测试总结:');
+    const passRate = report.tests.length > 0 
+      ? (report.tests.filter(t => t.passed).length / report.tests.length * 100).toFixed(1)
+      : 0;
+    
+    console.log(`\n🎯 通过率: ${passRate}%`);
+    
+    if (passRate >= 80) {
+      log('✅ 系统整体状态良好，可以进行用户测试');
+    } else if (passRate >= 60) {
+      log('⚠️ 系统存在一些问题，建议修复后再测试', 'warn');
+    } else {
+      log('❌ 系统存在严重问题，需要修复后再测试', 'error');
+    }
+    
+  } catch (error) {
+    log(`测试过程出错: ${error.message}`, 'error');
+  } finally {
+    await generateReport();
+    log('\n🎉 API 测试完成！');
+    log('\n💡 下一步: 请手动打开浏览器访问 http://localhost:3000 进行前端功能测试');
+  }
+}
+
+// 运行测试
+main().catch(console.error);

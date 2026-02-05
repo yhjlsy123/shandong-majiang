@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <title>赛事 - 山东麻将</title>
+    <script src="/styles/tailwind.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #2c3e50 50%, #1a1a2e 100%);
+            min-height: 100vh;
+            color: #ecf0f1;
+        }
+        .header {
+            background: linear-gradient(180deg, rgba(30,30,50,0.95) 0%, rgba(20,20,40,0.98) 100%);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid rgba(231,76,60,0.5);
+        }
+        .back-btn {
+            color: #e74c3c;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .page-title {
+            flex: 1;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+        .tabs {
+            display: flex;
+            background: rgba(231,76,60,0.1);
+            border-radius: 10px;
+            padding: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .tab {
+            flex: 1;
+            padding: 0.75rem;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            font-weight: 700;
+        }
+        .tournament-card {
+            background: linear-gradient(135deg, rgba(231,76,60,0.2) 0%, rgba(192,57,43,0.1) 100%);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border: 2px solid rgba(231,76,60,0.5);
+            transition: all 0.3s;
+        }
+        .tournament-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(231,76,60,0.2);
+        }
+        .tournament-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+        .tournament-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .tournament-name {
+            flex: 1;
+            margin-left: 1rem;
+        }
+        .tournament-name h3 {
+            font-size: 1.2rem;
+            color: #ffd700;
+            margin-bottom: 0.25rem;
+        }
+        .tournament-type {
+            font-size: 0.85rem;
+            color: #e74c3c;
+        }
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .status-badge.registration {
+            background: rgba(46,204,113,0.3);
+            color: #2ecc71;
+        }
+        .status-badge.ongoing {
+            background: rgba(231,76,60,0.3);
+            color: #e74c3c;
+        }
+        .status-badge.finished {
+            background: rgba(149,165,166,0.3);
+            color: #95a5a6;
+        }
+        .tournament-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #bdc3c7;
+        }
+        .info-item i {
+            color: #e74c3c;
+            width: 16px;
+        }
+        .tournament-prize {
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        .prize-label {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            margin-bottom: 0.25rem;
+        }
+        .prize-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ffd700;
+        }
+        .tournament-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .tournament-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .tournament-btn.primary {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+        .tournament-btn.secondary {
+            background: rgba(231,76,60,0.2);
+            border: 1px solid rgba(231,76,60,0.5);
+            color: #e74c3c;
+        }
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #e74c3c;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #7f8c8d;
+        }
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span class="back-btn" onclick="window.history.back()">
+            <i class="fas fa-arrow-left"></i> 返回
+        </span>
+        <div class="page-title">🏆 赛事</div>
+        <div style="width: 60px;"></div>
+    </div>
+    
+    <div class="container">
+        <!-- Tab切换 -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('ongoing', this)">🔥 进行中</div>
+            <div class="tab" onclick="switchTab('upcoming', this)">📅 报名中</div>
+            <div class="tab" onclick="switchTab('finished', this)">✅ 已结束</div>
+        </div>
+        
+        <!-- 赛事列表 -->
+        <div id="tournamentList"></div>
+    </div>
+
+    <script>
+        let tournamentsData = null;
+        let currentTab = 'ongoing';
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTournaments();
+        });
+        
+        async function loadTournaments() {
+            try {
+                const response = await fetch('/api/tournaments/list');
+                if (!response.ok) throw new Error('网络请求失败');
+                const data = await response.json();
+
+                if (data.success && data.data) {
+                    tournamentsData = data.data;
+                    renderTournaments();
+                } else {
+                    showEmptyState();
+                }
+            } catch (error) {
+                console.error('加载赛事列表失败:', error);
+                showEmptyState();
+            }
+        }
+
+        function showEmptyState() {
+            document.getElementById('tournamentList').innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-trophy"></i>
+                    <p>暂无赛事数据</p>
+                </div>
+            `;
+        }
+        
+        function renderTournaments() {
+            if (!tournamentsData) return;
+            
+            const filtered = tournamentsData.tournaments.filter(t => {
+                if (currentTab === 'ongoing') return t.status === 'ongoing';
+                if (currentTab === 'upcoming') return t.status === 'registration';
+                if (currentTab === 'finished') return t.status === 'finished';
+                return true;
+            });
+            
+            document.getElementById('tournamentList').innerHTML = filtered.length > 0
+                ? filtered.map(t => createTournamentCard(t)).join('')
+                : `<div class="empty-state">
+                    <i class="fas fa-trophy"></i>
+                    <p>暂无${getTabName()}的赛事</p>
+                   </div>`;
+        }
+        
+        function getTabName() {
+            const names = { ongoing: '进行中', upcoming: '报名中', finished: '已结束' };
+            return names[currentTab] || '';
+        }
+        
+        function createTournamentCard(tournament) {
+            const icon = tournament.type === 'majiang' ? '🀄' : '🃏';
+            const typeName = tournament.type === 'majiang' ? '山东麻将' : '够级';
+            const statusText = {
+                registration: '报名中',
+                ongoing: '进行中',
+                finished: '已结束'
+            };
+            const statusClass = {
+                registration: 'registration',
+                ongoing: 'ongoing',
+                finished: 'finished'
+            };
+            
+            return `
+                <div class="tournament-card">
+                    <div class="tournament-header">
+                        <div class="tournament-icon">${icon}</div>
+                        <div class="tournament-name">
+                            <h3>${tournament.name}</h3>
+                            <div class="tournament-type">${typeName}</div>
+                        </div>
+                        <span class="status-badge ${statusClass[tournament.status]}">${statusText[tournament.status]}</span>
+                    </div>
+                    <div class="tournament-info">
+                        <div class="info-item">
+                            <i class="fas fa-users"></i>
+                            ${tournament.participants}/${tournament.maxParticipants} 人已报名
+                        </div>
+                        <div class="info-item">
+                            <i class="fas fa-clock"></i>
+                            ${formatTime(tournament.startTime)}
+                        </div>
+                        <div class="info-item">
+                            <i class="fas fa-ticket-alt"></i>
+                            入场费: ${tournament.entryFee} 金币
+                        </div>
+                    </div>
+                    <div class="tournament-prize">
+                        <div class="prize-label">🏆 冠军奖励</div>
+                        <div class="prize-value">${tournament.prize}</div>
+                    </div>
+                    <div class="tournament-actions">
+                        ${tournament.status === 'registration' 
+                            ? `<button class="tournament-btn primary" onclick="registerTournament('${tournament.id}')">
+                                <i class="fas fa-user-plus"></i> 立即报名
+                               </button>`
+                            : tournament.status === 'ongoing'
+                                ? `<button class="tournament-btn primary" onclick="joinTournament('${tournament.id}')">
+                                    <i class="fas fa-play"></i> 进入赛事
+                                   </button>`
+                                : `<button class="tournament-btn secondary" onclick="viewResults('${tournament.id}')">
+                                    <i class="fas fa-list"></i> 查看结果
+                                   </button>`
+                        }
+                        <button class="tournament-btn secondary" onclick="viewDetails('${tournament.id}')">
+                            <i class="fas fa-info-circle"></i> 详情
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function formatTime(timeStr) {
+            const date = new Date(timeStr);
+            return `${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${date.getMinutes().toString().padStart(2, '0')}`;
+        }
+        
+        function switchTab(tab, el) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            if (el) {
+                el.classList.add('active');
+            } else {
+                document.querySelector('.tab').classList.add('active');
+            }
+            renderTournaments();
+        }
+        
+        async function registerTournament(id) {
+            if (confirm('确定要报名参加赛事吗？需要支付入场费。')) {
+                try {
+                    const response = await fetch('/api/tournaments/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ tournamentId: id })
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        alert('✅ 报名成功！请准时参加赛事。');
+                    }
+                } catch (error) {
+                    console.error('报名失败:', error);
+                }
+            }
+        }
+        
+        function joinTournament(id) {
+            alert('🎮 进入赛事中...');
+        }
+        
+        function viewResults(id) {
+            alert('📋 赛事结果功能开发中...');
+        }
+        
+        function viewDetails(id) {
+            alert('📖 赛事详情功能开发中...');
+        }
+    </script>
+</body>
+</html>

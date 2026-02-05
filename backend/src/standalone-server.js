@@ -4,6 +4,8 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
+const PORT = 3000;
+
 // 引入模块
 const authModule = require('./modules/auth');
 const userService = require('./modules/user/service');
@@ -101,11 +103,16 @@ const gameData = {
     ],
     userProfile: testUser,
     rooms: [
-        { id: 'room_001', name: '新手房', minBet: 10, maxBet: 100, players: 8, status: 'active', minLevel: 'normal' },
-        { id: 'room_002', name: '高手房', minBet: 500, maxBet: 5000, players: 12, status: 'active', minLevel: 'vip' },
-        { id: 'room_003', name: 'VIP房', minBet: 1000, maxBet: 10000, players: 6, status: 'active', minLevel: 'vip' }
+        { id: 'room_001', name: '新手房', type: 'gouji', minBet: 10, maxBet: 100, players: 8, status: 'active', minLevel: 'normal' },
+        { id: 'room_002', name: '高手房', type: 'gouji', minBet: 500, maxBet: 5000, players: 12, status: 'active', minLevel: 'vip' },
+        { id: 'room_003', name: 'VIP房', type: 'mahjong', minBet: 1000, maxBet: 10000, players: 6, status: 'active', minLevel: 'vip' }
     ]
 };
+
+// 初始化预设房间到数据库
+gameData.rooms.forEach(room => {
+    database.rooms.push(room);
+});
 
 // 麻将游戏逻辑
 const mahjongLogic = {
@@ -171,6 +178,36 @@ const server = http.createServer((req, res) => {
         return;
     }
 
+    // ==================== 静态HTML文件处理（优先级最高） ====================
+    // 使用 require.main.filename 获取主模块的目录
+    const mainDir = path.dirname(require.main.filename);
+    // 从 backend/src 上两级到达项目根目录
+    const projectRoot = path.join(mainDir, '..', '..');
+    
+    const htmlPages = ['/', '/index.html', '/login.html', '/register.html', '/game.html',
+                       '/game-room.html', '/recharge.html', '/vip.html', '/profile.html', '/frontend-web.html',
+                       '/gouji.html', '/mahjong.html', '/friends.html', '/guild.html', '/tournament.html', '/rankings.html',
+                       '/game-records.html', '/order-history.html'];
+    
+    if (htmlPages.includes(pathname) && method === 'GET') {
+        const fileName = pathname === '/' ? 'index.html' : pathname.substring(1);
+        const filePath = path.join(projectRoot, fileName);
+        console.log('📄 HTML请求:', pathname, '→ 完整路径:', filePath);
+        
+        fs.readFile(filePath, 'utf8', (err, content) => {
+            if (err) {
+                console.error('❌ 文件读取失败:', err.code, '-', filePath);
+                res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ error: '页面未找到: ' + fileName }));
+                return;
+            }
+            console.log('✅ 文件读取成功:', fileName, '大小:', content.length, 'bytes');
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(content);
+        });
+        return;
+    }
+
     // CORS配置
     const allowedOrigins = config.security.corsOrigins;
     const origin = req.headers.origin;
@@ -192,13 +229,11 @@ const server = http.createServer((req, res) => {
         return;
     }
 
-    // ==================== 静态文件服务 ====================
-    const htmlPages = ['/', '/index.html', '/login.html', '/register.html', '/game.html', 
-                       '/game-room.html', '/recharge.html', '/vip.html', '/profile.html', '/frontend-web.html'];
-    
+    // ==================== 静态文件服务 - 优先处理 ====================
     if (htmlPages.includes(pathname) && method === 'GET') {
         const fileName = pathname === '/' ? 'index.html' : pathname.substring(1);
-        const filePath = path.join(__dirname, '..', '..', fileName);
+        const filePath = path.resolve(__dirname, '..', '..', '..', fileName);
+        console.log('请求文件:', pathname, '文件路径:', filePath);
         
         fs.readFile(filePath, (err, content) => {
             if (err) {
@@ -227,4 +262,302 @@ const server = http.createServer((req, res) => {
 
     // 用户登录
     if (pathname === '/api/auth/login' && method === 'POST') {
-        l
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            req.body = JSON.parse(body);
+            authModule.login(req, res, database);
+        });
+        return;
+    }
+
+    // 健康检查
+    if (pathname === '/api/health' && method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ 
+            success: true, 
+            message: '服务正常运行',
+            timestamp: new Date().toISOString()
+        }));
+        return;
+    }
+
+    // 验证用户凭据
+    if (pathname === '/api/verify-credentials' && method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { username, password, token } = JSON.parse(body);
+                
+                // 如果提供了token，验证token
+                if (token) {
+                    const user = database.users.find(u => u.token === token);
+                    if (user) {
+                        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+                        res.end(JSON.stringify({
+                            success: true,
+                            message: 'Token验证成功',
+                            user: {
+                                id: user.id,
+                                username: user.username,
+                                level: user.level,
+                                coins: user.coins,
+                                score: user.score
+                            }
+                        }));
+                        return;
+                    }
+                }
+                
+                // 如果提供了用户名密码，验证凭据
+                if (username && password) {
+                    const user = database.users.find(u => 
+                        (u.username === username || u.phone === username || u.email === username) && 
+                        u.password === password
+                    );
+                    
+                    if (user) {
+                        // 生成新token
+                        const token = crypto.randomBytes(32).toString('hex');
+                        user.token = token;
+                        user.lastLogin = new Date().toISOString();
+                        
+                        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+                        res.end(JSON.stringify({
+                            success: true,
+                            message: '凭据验证成功',
+                            token: token,
+                            user: {
+                                id: user.id,
+                                username: user.username,
+                                level: user.level,
+                                coins: user.coins,
+                                score: user.score,
+                                achievements: user.achievements
+                            }
+                        }));
+                        return;
+                    }
+                }
+                
+                res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ 
+                    success: false, 
+                    message: '用户名或密码错误' 
+                }));
+                
+            } catch (error) {
+                res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ 
+                    success: false, 
+                    message: '请求格式错误' 
+                }));
+            }
+        });
+        return;
+    }
+
+    // 获取游戏列表
+    if (pathname === '/api/games' && method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+            success: true,
+            data: {
+                games: [
+                    { id: 'mahjong', name: '山东麻将', players: 4, type: 'tile', description: '经典四人麻将' },
+                    { id: 'gouji', name: '山东够级', players: 6, type: 'card', description: '经典六人够级游戏' }
+                ]
+            }
+        }));
+        return;
+    }
+
+    // 获取房间列表
+    if (pathname === '/api/rooms' && method === 'GET') {
+        gameService.getRooms(req, res, database);
+        return;
+    }
+
+    // 获取够级房间
+    if (pathname === '/api/gouji/rooms' && method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+            success: true,
+            data: database.rooms.filter(room => room.type === 'gouji')
+        }));
+        return;
+    }
+
+    // 游戏摸牌
+    if (pathname === '/api/game/draw' && method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            req.body = JSON.parse(body);
+            res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({
+                success: true,
+                data: { tile: '万' + Math.floor(Math.random() * 9 + 1) }
+            }));
+        });
+        return;
+    }
+
+    // 加入够级房间
+    if (pathname === '/api/gouji/join' && method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { roomId, userId, nickname } = JSON.parse(body);
+                const user = database.users.find(u => u.id === userId);
+                
+                if (!user) {
+                    res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
+                    res.end(JSON.stringify({ success: false, message: '用户不存在' }));
+                    return;
+                }
+
+                // 查找或创建房间
+                let room = database.rooms.find(r => r.id === roomId);
+                if (!room) {
+                    room = {
+                        id: roomId || crypto.randomUUID(),
+                        name: `${nickname}的房间`,
+                        type: 'gouji',
+                        players: [user],
+                        maxPlayers: 6,
+                        createdBy: userId,
+                        status: 'waiting',
+                        createdAt: new Date().toISOString()
+                    };
+                    database.rooms.push(room);
+                } else {
+                    if (!room.players.find(p => p.id === userId)) {
+                        room.players.push(user);
+                    }
+                }
+
+                res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ 
+                    success: true, 
+                    message: '加入成功',
+                    roomId: room.id,
+                    players: room.players.length 
+                }));
+            } catch (error) {
+                res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ success: false, message: '请求格式错误' }));
+            }
+        });
+        return;
+    }
+
+    // 加入麻将房间
+    if (pathname === '/api/mahjong/join' && method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { userId, roomType } = JSON.parse(body);
+                const user = database.users.find(u => u.id === userId);
+                
+                if (!user) {
+                    res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
+                    res.end(JSON.stringify({ success: false, message: '用户不存在' }));
+                    return;
+                }
+
+                // 创建或加入麻将房间
+                const room = {
+                    id: crypto.randomUUID(),
+                    name: '自动匹配房间',
+                    type: 'mahjong',
+                    players: [user],
+                    maxPlayers: 4,
+                    createdBy: 'system',
+                    status: 'waiting',
+                    createdAt: new Date().toISOString()
+                };
+                
+                database.rooms.push(room);
+
+                res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ 
+                    success: true, 
+                    message: '加入成功',
+                    roomId: room.id,
+                    players: room.players.length 
+                }));
+            } catch (error) {
+                res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ success: false, message: '请求格式错误' }));
+            }
+        });
+        return;
+    }
+
+    // 够级出牌
+    if (pathname === '/api/gouji/play' && method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { cards, playerId } = JSON.parse(body);
+                
+                // 简单验证
+                if (!cards || !Array.isArray(cards) || cards.length === 0) {
+                    res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+                    res.end(JSON.stringify({ success: false, message: '无效的牌组' }));
+                    return;
+                }
+
+                res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ 
+                    success: true, 
+                    message: '出牌成功',
+                    playedCards: cards
+                }));
+            } catch (error) {
+                res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ success: false, message: '请求格式错误' }));
+            }
+        });
+        return;
+    }
+
+    // 够级过牌
+    if (pathname === '/api/gouji/pass' && method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk.toString());
+        req.on('end', () => {
+            try {
+                const { playerId } = JSON.parse(body);
+                
+                res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ 
+                    success: true, 
+                    message: '过牌成功'
+                }));
+            } catch (error) {
+                res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ success: false, message: '请求格式错误' }));
+            }
+        });
+        return;
+    }
+
+    // 默认响应
+    res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ error: '接口未找到' }));
+});
+
+server.listen(PORT, () => {
+    console.log(`🚀 山东麻将服务器启动成功!`);
+    console.log(`📍 服务器地址: http://localhost:${PORT}`);
+    console.log(`🎮 游戏页面: http://localhost:${PORT}/game.html`);
+    console.log(`🀄 麻将房间: http://localhost:${PORT}/mahjong.html`);
+    console.log(`🃏 够级房间: http://localhost:${PORT}/gouji.html`);
+    console.log(`📊 API接口: http://localhost:${PORT}/api/`);
+});

@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+/**
+ * 简单的浏览器控制台错误检查脚本
+ * 注意：这个脚本只能检查HTML内容，不能真正检查浏览器控制台
+ * 真正的控制台错误需要使用Playwright或Selenium来测试
+ */
+
+const http = require('http');
+
+const PAGES = [
+    'login.html',
+    'register.html', 
+    'game.html',
+    'gouji.html',
+    'vip.html',
+    'recharge.html',
+    'profile.html',
+    'mahjong.html',
+    'game-records.html',
+    'order-history.html'
+];
+
+function fetchPage(pageName) {
+    return new Promise((resolve, reject) => {
+        http.get(`http://localhost:3004/${pageName}`, (res) => {
+            let data = '';
+            res.on('data', chunk => data += chunk);
+            res.on('end', () => {
+                resolve({
+                    page: pageName,
+                    status: res.statusCode,
+                    size: data.length,
+                    hasDoctype: data.includes('<!DOCTYPE'),
+                    hasHtml: data.includes('<html'),
+                    hasScript: data.includes('<script'),
+                    scriptCount: (data.match(/<script/g) || []).length,
+                    // 检查常见的HTML/JavaScript问题
+                    hasCommonErrors: {
+                        undefinedReference: data.includes('undefined is not a function') ||
+                                          data.includes('undefined is not an object') ||
+                                          data.includes('Cannot read property'),
+                        syntaxError: data.includes('SyntaxError'),
+                        typeError: data.includes('TypeError'),
+                        referenceError: data.includes('ReferenceError')
+                    }
+                });
+            });
+        }).on('error', reject);
+    });
+}
+
+async function runTests() {
+    console.log('🔍 山东麻将 - 页面静态分析测试\n');
+    console.log('=' .repeat(60));
+    
+    const results = [];
+    for (const page of PAGES) {
+        try {
+            const result = await fetchPage(page);
+            results.push(result);
+            
+            const status = result.status === 200 ? '✅' : '❌';
+            const size = (result.size / 1024).toFixed(1) + 'KB';
+            
+            console.log(`${status} ${page}: HTTP ${result.status} (${size})`);
+            
+            if (result.status === 200) {
+                if (result.hasCommonErrors.undefinedReference) {
+                    console.log(`   ⚠️  检测到可能的undefined引用`);
+                }
+                if (result.hasCommonErrors.syntaxError) {
+                    console.log(`   ⚠️  检测到语法错误`);
+                }
+            }
+        } catch (err) {
+            console.log(`❌ ${page}: ${err.message}`);
+        }
+    }
+    
+    console.log('\n' + '=' .repeat(60));
+    console.log('\n📊 测试结果汇总\n');
+    
+    const passed = results.filter(r => r.status === 200);
+    const failed = results.filter(r => r.status !== 200);
+    
+    console.log(`✅ 成功: ${passed.length}/${results.length}`);
+    console.log(`❌ 失败: ${failed.length}/${results.length}`);
+    
+    if (failed.length > 0) {
+        console.log('\n失败页面:');
+        failed.forEach(r => console.log(`  - ${r.page}`));
+    }
+    
+    console.log('\n📝 页面分析:');
+    passed.forEach(r => {
+        console.log(`  ${r.page}: ${r.scriptCount}个脚本`);
+    });
+    
+    console.log('\n' + '=' .repeat(60));
+    console.log('💡 提示:');
+    console.log('  - 静态分析无法检测所有JavaScript错误');
+    console.log('  - 建议使用Playwright进行完整的浏览器测试');
+    console.log('  - 打开浏览器访问 http://localhost:3004/login.html 进行实际测试');
+    console.log('=' .repeat(60));
+}
+
+runTests().catch(console.error);

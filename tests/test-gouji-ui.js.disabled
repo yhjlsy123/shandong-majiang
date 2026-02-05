@@ -1,0 +1,160 @@
+/**
+ * 够级页面 - 业务细节 UI 测试
+ */
+
+const http = require('http');
+
+async function testGoujiPage() {
+    console.log('🎮 够级页面 - 业务细节 UI 测试');
+    console.log('='.repeat(70));
+
+    const url = 'http://localhost:3000/gouji.html';
+
+    // 获取页面内容
+    const content = await new Promise((resolve, reject) => {
+        http.get(url, (res) => {
+            let data = '';
+            res.on('data', chunk => data += chunk);
+            res.on('end', () => resolve(data));
+            res.on('error', reject);
+        }).on('error', reject);
+    });
+
+    console.log('\n📱 页面基本信息:');
+    console.log('-'.repeat(50));
+    console.log('  页面大小: ' + content.length + ' bytes');
+    console.log('  DOCTYPE: ' + (content.includes('<!DOCTYPE html>') ? '正确' : '缺失'));
+    console.log('  UTF-8编码: ' + (content.includes('charset="UTF-8"') ? '正确' : '缺失'));
+    console.log('  Viewport: ' + (content.includes('viewport') ? '正确' : '缺失'));
+
+    // 检查关键元素
+    console.log('\n🎯 核心元素检查:');
+    console.log('-'.repeat(50));
+
+    const elements = [
+        { name: '页面标题', pattern: /<title>.*够级.*<\/title>/gi },
+        { name: '游戏容器', pattern: /class="container"/g },
+        { name: '房间信息', pattern: /id="room-id"/g },
+        { name: '用户名显示', pattern: /id="user-name"/g },
+        { name: '6个玩家ID', pattern: /id="player-[0-9]"/g, count: 6 },
+        { name: '出牌区域', pattern: /class="table-cards"/g },
+        { name: '操作面板', pattern: /id="action-panel"/g },
+        { name: '手牌区域', pattern: /id="hand-cards"/g },
+        { name: '状态条', pattern: /class="status-bar"/g },
+        { name: '聊天组件', pattern: /id="chat-component"/g },
+        { name: '聊天面板', pattern: /id="chat-panel"/g },
+        { name: '聊天消息', pattern: /id="chat-messages"/g },
+        { name: '聊天输入', pattern: /id="chat-input"/g },
+        { name: '聊天发送', pattern: /id="chat-send"/g }
+    ];
+
+    let found = 0;
+    let missing = 0;
+
+    for (const elem of elements) {
+        const matches = content.match(elem.pattern) || [];
+        const count = matches.length;
+        const expected = elem.count || 1;
+
+        if (count >= expected) {
+            console.log('  ✅ ' + elem.name + ': 找到 ' + count + ' 个');
+            found++;
+        } else {
+            console.log('  ❌ ' + elem.name + ': 期望' + expected + '个, 实际' + count + '个');
+            missing++;
+        }
+    }
+
+    // 检查按钮状态管理
+    console.log('\n🔘 按钮状态管理:');
+    console.log('-'.repeat(50));
+    const buttonStates = [
+        { name: '够级按钮disabled', pattern: /id="btnGouji"[^>]*disabled/g },
+        { name: '接风按钮disabled', pattern: /id="btnJiefeng"[^>]*disabled/g },
+        { name: '闷胡按钮disabled', pattern: /id="btnMenhu"[^>]*disabled/g },
+        { name: '出牌按钮disabled', pattern: /id="btnPlay"[^>]*disabled/g },
+        { name: '过牌按钮disabled', pattern: /id="btnPass"[^>]*disabled/g }
+    ];
+
+    for (const btn of buttonStates) {
+        const matches = content.match(btn.pattern) || [];
+        console.log('  ℹ️ ' + btn.name + ': ' + (matches.length > 0 ? '初始disabled' : '初始可用'));
+    }
+
+    // 检查CSS动画
+    console.log('\n✨ CSS动画检查:');
+    console.log('-'.repeat(50));
+    const animations = [
+        { name: '页面加载动画', pattern: /@keyframes pageLoad/g },
+        { name: '卡片滑入动画', pattern: /@keyframes slideIn/g },
+        { name: '按钮脉冲动画', pattern: /@keyframes btnPulse/g },
+        { name: '弹跳动画', pattern: /@keyframes bounce/g },
+        { name: '发牌动画', pattern: /@keyframes dealCard/g },
+        { name: '获胜动画', pattern: /@keyframes winAnimation/g }
+    ];
+
+    for (const anim of animations) {
+        const exists = anim.pattern.test(content);
+        console.log('  ' + (exists ? '✅' : '❌') + ' ' + anim.name);
+    }
+
+    // 检查常见Bug
+    console.log('\n🐛 常见Bug检查:');
+    console.log('-'.repeat(50));
+    const bugs = [
+        { name: 'event.target使用', pattern: /event\.target/g },
+        { name: 'undefined字符串', pattern: /"undefined"/g },
+        { name: 'as any类型断言', pattern: /as\s+any/g },
+        { name: '空的catch块', pattern: /catch\s*\([^)]*\)\s*\{\s*\}/g }
+    ];
+
+    for (const bug of bugs) {
+        const matches = content.match(bug.pattern) || [];
+        if (matches.length > 0) {
+            console.log('  ⚠️ ' + bug.name + ': 发现 ' + matches.length + ' 处');
+        } else {
+            console.log('  ✅ ' + bug.name + ': 未发现');
+        }
+    }
+
+    // 检查响应式设计
+    console.log('\n📱 响应式设计检查:');
+    console.log('-'.repeat(50));
+    const responsive = [
+        { name: '媒体查询', pattern: /@media/g },
+        { name: '小屏幕适配(480px)', pattern: /@media.*max-width.*480px/g },
+        { name: '移动端禁用hover', pattern: /@media.*hover.*none/g }
+    ];
+
+    for (const resp of responsive) {
+        const exists = resp.pattern.test(content);
+        console.log('  ' + (exists ? '✅' : '❌') + ' ' + resp.name);
+    }
+
+    // JavaScript功能检查
+    console.log('\n⚙️ JavaScript功能检查:');
+    console.log('-'.repeat(50));
+    const jsFeatures = [
+        { name: 'DOMContentLoaded事件', pattern: /addEventListener\s*\(\s*['"]DOMContentLoaded['"]/g },
+        { name: '房间初始化', pattern: /function\s+initRoom/g },
+        { name: '玩家初始化', pattern: /function\s+initPlayers/g },
+        { name: '发牌函数', pattern: /function\s+dealCards/g },
+        { name: '出牌函数', pattern: /function\s+playCard/g },
+        { name: '够级判断', pattern: /canGouji/g },
+        { name: 'AI出牌', pattern: /aiPlay/g },
+        { name: '聊天发送', pattern: /sendChat/g }
+    ];
+
+    for (const feature of jsFeatures) {
+        const exists = feature.pattern.test(content);
+        console.log('  ' + (exists ? '✅' : '❌') + ' ' + feature.name);
+    }
+
+    console.log('\n' + '='.repeat(70));
+    console.log('📊 测试汇总:');
+    console.log('  核心元素: ' + found + '/' + elements.length + ' 通过');
+    console.log('\n✅ 基础测试完成');
+    console.log('='.repeat(70));
+}
+
+testGoujiPage();

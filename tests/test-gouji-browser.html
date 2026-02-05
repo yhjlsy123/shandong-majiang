@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>够级页面 - 自动化测试</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: #1a1a2e;
+            color: white;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 { color: #ffd700; margin-bottom: 20px; }
+        .test-section {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+        }
+        .test-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .test-item:last-child { border-bottom: none; }
+        .status {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .status.pass { background: #27ae60; }
+        .status.fail { background: #e74c3c; }
+        .status.pending { background: #7f8c8d; }
+        .btn {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .btn:hover { opacity: 0.9; }
+        iframe {
+            width: 100%;
+            height: 500px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        .summary {
+            background: rgba(255,215,0,0.2);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .summary h2 { color: #ffd700; }
+    </style>
+</head>
+<body>
+    <h1>🎮 够级页面 - 自动化浏览器测试</h1>
+
+    <div class="summary" id="summary">
+        <h2>📊 测试进度: <span id="progress">0/0</span></h2>
+        <p>点击下方按钮开始测试</p>
+    </div>
+
+    <div>
+        <button class="btn" onclick="runTests()">▶️ 开始测试</button>
+        <button class="btn" onclick="openInNewTab()">🔗 新窗口打开测试</button>
+    </div>
+
+    <div id="test-results" style="display:none;">
+        <div class="test-section">
+            <h3>📱 页面加载测试</h3>
+            <div id="page-load"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🎯 核心元素测试</h3>
+            <div id="core-elements"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>⚙️ 功能测试</h3>
+            <div id="function-tests"></div>
+        </div>
+    </div>
+
+    <iframe id="game-frame" src="http://localhost:3000/gouji.html"></iframe>
+
+    <script>
+        let testResults = {
+            pageLoad: [],
+            elements: [],
+            functions: []
+        };
+
+        function addResult(containerId, name, passed, message) {
+            const container = document.getElementById(containerId);
+            const div = document.createElement('div');
+            div.className = 'test-item';
+            div.innerHTML = `
+                <div class="status ${passed ? 'pass' : 'fail'}">${passed ? '✓' : '✗'}</div>
+                <span>${name}</span>
+                <span style="margin-left: auto; color: #7f8c8d; font-size: 0.9em;">${message || ''}</span>
+            `;
+            container.appendChild(div);
+        }
+
+        function updateProgress() {
+            const total = testResults.pageLoad.length + testResults.elements.length + testResults.functions.length;
+            const passed = testResults.pageLoad.filter(r => r).length +
+                          testResults.elements.filter(r => r).length +
+                          testResults.functions.filter(r => r).length;
+            document.getElementById('progress').textContent = passed + '/' + total;
+        }
+
+        function runTests() {
+            document.getElementById('test-results').style.display = 'block';
+            document.getElementById('page-load').innerHTML = '';
+            document.getElementById('core-elements').innerHTML = '';
+            document.getElementById('function-tests').innerHTML = '';
+
+            testResults = { pageLoad: [], elements: [], functions: [] };
+
+            // 1. 页面加载测试
+            const iframe = document.getElementById('game-frame');
+            setTimeout(() => {
+                try {
+                    const doc = iframe.contentDocument || iframe.contentWindow.document;
+
+                    // 测试1: 页面标题
+                    const title = doc.title;
+                    testResults.pageLoad.push(title.includes('够级'));
+                    addResult('page-load', '页面标题正确', title.includes('够级'), title);
+
+                    // 测试2: 页面主体
+                    const body = doc.body;
+                    testResults.pageLoad.push(body !== null);
+                    addResult('page-load', '页面body存在', body !== null, body ? 'OK' : 'Missing');
+
+                    // 测试3: 无JS错误
+                    const errors = [];
+                    // 注意: 无法直接访问iframe的控制台，但可以检查页面元素
+
+                    // 2. 核心元素测试
+                    const elements = [
+                        { id: 'container', name: '游戏容器' },
+                        { id: 'player-0', name: '玩家1' },
+                        { id: 'player-1', name: '玩家2' },
+                        { id: 'player-2', name: '玩家3' },
+                        { id: 'player-3', name: '玩家4' },
+                        { id: 'player-4', name: '玩家5' },
+                        { id: 'player-5', name: '玩家6' },
+                        { id: 'hand-cards', name: '手牌区域' },
+                        { id: 'action-panel', name: '操作面板' },
+                        { id: 'chat-component', name: '聊天组件' },
+                        { id: 'chat-toggle', name: '聊天按钮' },
+                        { id: 'chat-panel', name: '聊天面板' },
+                        { id: 'chat-messages', name: '聊天消息区域' },
+                        { id: 'chat-input', name: '聊天输入框' },
+                        { id: 'chat-send', name: '发送按钮' },
+                        { id: 'top-toolbar', name: '顶部工具栏' },
+                        { id: 'music-btn', name: '音乐按钮' },
+                        { id: 'history-btn', name: '历史按钮' },
+                        { id: 'tribute-btn', name: '进贡按钮' },
+                        { id: 'help-btn', name: '帮助按钮' }
+                    ];
+
+                    elements.forEach(el => {
+                        const exists = doc.getElementById(el.id) !== null;
+                        testResults.elements.push(exists);
+                        addResult('core-elements', el.name, exists, exists ? 'OK' : 'Missing #' + el.id);
+                    });
+
+                    // 3. 功能测试
+                    const chatToggle = doc.getElementById('chat-toggle');
+                    if (chatToggle) {
+                        // 测试聊天面板切换
+                        const chatPanel = doc.getElementById('chat-panel');
+                        testResults.functions.push(chatPanel !== null);
+                        addResult('function-tests', '聊天面板存在', chatPanel !== null, '');
+
+                        // 模拟点击
+                        chatToggle.click();
+                        setTimeout(() => {
+                            const isVisible = chatPanel && chatPanel.classList.contains('active');
+                            testResults.functions.push(isVisible);
+                            addResult('function-tests', '聊天面板可展开', isVisible, isVisible ? 'Visible' : 'Hidden');
+
+                            // 测试关闭
+                            const chatClose = doc.getElementById('chat-close');
+                            if (chatClose) {
+                                chatClose.click();
+                                setTimeout(() => {
+                                    const isHidden = chatPanel && !chatPanel.classList.contains('active');
+                                    testResults.functions.push(isHidden);
+                                    addResult('function-tests', '聊天面板可关闭', isHidden, isHidden ? 'Hidden' : 'Visible');
+
+                                    updateProgress();
+                                }, 100);
+                            } else {
+                                testResults.functions.push(false);
+                                addResult('function-tests', '聊天面板可关闭', false, 'No close button');
+                                updateProgress();
+                            }
+                        }, 100);
+                    } else {
+                        testResults.functions.push(false);
+                        addResult('function-tests', '聊天按钮存在', false, '');
+                        updateProgress();
+                    }
+
+                    updateProgress();
+
+                } catch (error) {
+                    console.error('Test error:', error);
+                    addResult('page-load', '测试执行错误', false, error.message);
+                    updateProgress();
+                }
+            }, 2000); // 等待iframe加载
+        }
+
+        function openInNewTab() {
+            window.open('http://localhost:3000/gouji.html', '_blank');
+        }
+    </script>
+</body>
+</html>

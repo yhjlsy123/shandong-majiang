@@ -1,0 +1,45 @@
+const fs = require('fs');
+const content = fs.readFileSync('gouji.html', 'utf8');
+
+// Get all getElementById calls
+const getElements = content.match(/getElementById\(['"]([^'"]+)['"]\)/g) || [];
+
+// Get all IDs defined in HTML
+const htmlIds = content.match(/id="([^"]+)"/g) || [];
+
+// Parse IDs
+const ids = htmlIds.map(id => id.replace(/id="([^"]+)"/, '$1'));
+const elements = getElements.map(el => el.replace(/getElementById\(['"]([^'"]+)['"]\)/, '$1'));
+
+console.log('🎮 够级页面 - 元素完整性检查');
+console.log('='.repeat(60));
+
+// Check for missing elements
+const missing = [];
+elements.forEach(el => {
+    if (!ids.includes(el) && !el.startsWith('player-')) {  // player-X are generated
+        missing.push(el);
+    }
+});
+
+if (missing.length > 0) {
+    console.log('❌ 可能缺失的元素:');
+    [...new Set(missing)].forEach(el => console.log('  - ' + el));
+} else {
+    console.log('✅ 所有引用的元素都存在');
+}
+
+// Check for undefined checks
+const undefinedChecks = content.match(/getElementById\([^)]+\)\??\./g) || [];
+const withoutNullCheck = undefinedChecks.filter(e => !e.includes('?.'));
+
+if (withoutNullCheck.length > 0) {
+    console.log('\n⚠️ 可能的空引用 (无空值检查):');
+    [...new Set(withoutNullCheck)].slice(0, 5).forEach(el => console.log('  - ' + el));
+} else {
+    console.log('\n✅ 所有DOM引用都有空值检查');
+}
+
+console.log('\n📊 统计:');
+console.log('  - HTML定义的ID数: ' + ids.length);
+console.log('  - JavaScript引用的元素数: ' + elements.length);

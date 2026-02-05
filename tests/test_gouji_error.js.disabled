@@ -1,0 +1,61 @@
+/**
+ * 够级房间错误诊断测试
+ */
+
+const { chromium } = require('playwright');
+
+const BASE_URL = 'http://localhost:3000';
+const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+
+async function testGouji() {
+  const browser = await chromium.launch({
+    headless: false,
+    executablePath: CHROME_PATH,
+    args: ['--no-sandbox', '--disable-setuid-sandbox']
+  });
+
+  const page = await browser.newPage();
+  
+  // 监听控制台错误
+  page.on('console', msg => {
+    if (msg.type() === 'error') {
+      console.log('控制台错误:', msg.text());
+    }
+  });
+  
+  page.on('pageerror', error => {
+    console.log('页面错误:', error.message);
+    console.log('错误堆栈:', error.stack);
+  });
+  
+  try {
+    console.log('访问够级房间...');
+    await page.goto(`${BASE_URL}/gouji.html`, { timeout: 30000 });
+    await page.waitForTimeout(3000);
+    
+    console.log('当前URL:', page.url());
+    
+    // 检查页面元素
+    const title = await page.title();
+    console.log('页面标题:', title);
+    
+    // 检查是否有任何可见的按钮
+    const buttons = await page.locator('button').count();
+    console.log('按钮数量:', buttons);
+    
+    // 检查手牌区域
+    const handCards = await page.locator('#hand-cards, .hand-cards, .cards-fan').count();
+    console.log('手牌区域数量:', handCards);
+    
+    // 列出所有按钮文本
+    const allButtons = await page.locator('button').allTextContents();
+    console.log('按钮文本:', allButtons.join(', '));
+    
+  } catch (error) {
+    console.error('测试失败:', error.message);
+  } finally {
+    await browser.close();
+  }
+}
+
+testGouji();

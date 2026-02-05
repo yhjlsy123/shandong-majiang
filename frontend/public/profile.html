@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <title>个人资料 - 山东麻将</title>
+    <script src="/styles/tailwind.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-dark: #1a1a2e;
+            --bg-gradient-start: #1a1a2e;
+            --bg-gradient-end: #16213e;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-primary: #ecf0f1;
+            --text-secondary: #bdc3c7;
+            --gold-color: #ffd700;
+            --vip-color: #f39c12;
+            --svip-color: #9b59b6;
+            --success-color: #27ae60;
+            --danger-color: #e74c3c;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #2c3e50 50%, var(--bg-gradient-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+        }
+
+        /* 顶部导航 */
+        .top-bar {
+            background: linear-gradient(180deg, rgba(30, 30, 50, 0.95) 0%, rgba(20, 20, 40, 0.98) 100%);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid rgba(255, 215, 0, 0.3);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .back-btn {
+            color: var(--gold-color);
+            font-size: 1.2rem;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .page-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        /* 主要内容 */
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* 头像区域 */
+        .avatar-section {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .avatar-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--vip-color), #e67e22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            margin: 0 auto 1rem;
+            border: 4px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .avatar-edit-btn {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--gold-color), #f39c12);
+            border: none;
+            color: #1a1a2e;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .avatar-edit-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .nickname-display {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .vip-badge {
+            display: inline-block;
+            padding: 0.25rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .vip-badge.normal {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+        }
+
+        .vip-badge.vip {
+            background: linear-gradient(135deg, var(--vip-color), #e67e22);
+            color: white;
+        }
+
+        .vip-badge.svip {
+            background: linear-gradient(135deg, var(--svip-color), #8e44ad);
+            color: white;
+        }
+
+        /* 表单区域 */
+        .form-section {
+            background: rgba(30, 30, 50, 0.9);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-title i {
+            color: var(--gold-color);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--gold-color);
+        }
+
+        .form-group input:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .form-hint {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--gold-color), #f39c12);
+            border: none;
+            border-radius: 15px;
+            color: #1a1a2e;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 1rem;
+        }
+
+        .save-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(243, 156, 18, 0.3);
+        }
+
+        .save-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* 快捷功能入口 */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .action-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1rem 0.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .action-card:hover {
+            background: rgba(255, 215, 0, 0.1);
+            border-color: var(--gold-color);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.2);
+        }
+
+        .action-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .action-name {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .action-desc {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        /* 统计信息 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--gold-color);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        /* 通知 */
+        .notification {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            padding: 1rem 2rem;
+            border-radius: 15px;
+            font-weight: 600;
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.4s;
+        }
+
+        .notification.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, #c0392b, #e74c3c);
+        }
+
+        /* 头像选择弹窗 */
+        .avatar-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .avatar-modal.show {
+            display: flex;
+        }
+
+        .avatar-modal-content {
+            background: linear-gradient(145deg, rgba(40, 40, 70, 0.98) 0%, rgba(30, 30, 60, 0.98) 100%);
+            border-radius: 25px;
+            padding: 2rem;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .avatar-options {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 0.75rem;
+            margin: 1.5rem 0;
+        }
+
+        .avatar-option {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .avatar-option:hover {
+            transform: scale(1.1);
+        }
+
+        .avatar-option.selected {
+            border-color: var(--gold-color);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 1rem;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .modal-btn.cancel {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+        }
+
+        .modal-btn.confirm {
+            background: linear-gradient(135deg, var(--gold-color), #f39c12);
+            color: #1a1a2e;
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.5rem;
+            }
+
+            .stat-item {
+                padding: 0.75rem 0.5rem;
+            }
+
+            .stat-value {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="top-bar">
+        <a href="game.html" class="back-btn">
+            <i class="fas fa-arrow-left"></i>
+            返回
+        </a>
+        <h1 class="page-title">👤 个人资料</h1>
+        <div></div>
+    </div>
+
+    <!-- 主要内容 -->
+    <div class="container">
+        <!-- 头像和昵称 -->
+        <div class="avatar-section">
+            <div class="avatar-container">
+                <div class="avatar" id="avatarDisplay">🎮</div>
+                <button class="avatar-edit-btn" onclick="openAvatarModal()">
+                    <i class="fas fa-camera"></i>
+                </button>
+            </div>
+            <div class="nickname-display" id="nicknameDisplay">山东玩家</div>
+            <span class="vip-badge normal" id="vipBadge">普通会员</span>
+        </div>
+
+        <!-- 基本信息 -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <i class="fas fa-user"></i>
+                基本信息
+            </h3>
+
+            <div class="form-group">
+                <label>游戏昵称</label>
+                <input type="text" id="nicknameInput" placeholder="请输入游戏昵称" maxlength="20">
+                <p class="form-hint">昵称可以包含中文、字母、数字和下划线，2-20个字符</p>
+            </div>
+
+            <div class="form-group">
+                <label>登录账号</label>
+                <input type="text" id="accountInput" disabled>
+                <p class="form-hint">登录账号无法修改，如需更换请联系客服</p>
+            </div>
+
+            <button class="save-btn" onclick="saveProfile()">
+                <i class="fas fa-save"></i> 保存修改
+            </button>
+        </div>
+
+        <!-- 快捷功能入口 -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <i class="fas fa-th-large"></i>
+                快捷功能
+            </h3>
+            
+            <div class="quick-actions">
+                <div class="action-card" onclick="goToRecharge()">
+                    <div class="action-icon">💰</div>
+                    <div class="action-name">充值中心</div>
+                    <div class="action-desc">购买金币</div>
+                </div>
+                
+                <div class="action-card" onclick="goToVIP()">
+                    <div class="action-icon">👑</div>
+                    <div class="action-name">会员中心</div>
+                    <div class="action-desc">升级VIP</div>
+                </div>
+                
+                <div class="action-card" onclick="goToGameRecords()">
+                    <div class="action-icon">📋</div>
+                    <div class="action-name">游戏记录</div>
+                    <div class="action-desc">查看战绩</div>
+                </div>
+                
+                <div class="action-card" onclick="goToOrderHistory()">
+                    <div class="action-icon">📑</div>
+                    <div class="action-name">充值记录</div>
+                    <div class="action-desc">订单查询</div>
+                </div>
+                
+                <div class="action-card" onclick="goToGouji()">
+                    <div class="action-icon">🀄</div>
+                    <div class="action-name">够级游戏</div>
+                    <div class="action-desc">6人对战</div>
+                </div>
+                
+                <div class="action-card" onclick="goToHome()">
+                    <div class="action-icon">🏠</div>
+                    <div class="action-name">返回大厅</div>
+                    <div class="action-desc">开始游戏</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 游戏统计 -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <i class="fas fa-chart-bar"></i>
+                游戏统计
+            </h3>
+
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="statCoins">0</div>
+                    <div class="stat-label">💰 金币</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statScore">0</div>
+                    <div class="stat-label">⭐ 积分</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statWins">0</div>
+                    <div class="stat-label">🏆 胜局</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statGames">0</div>
+                    <div class="stat-label">🎮 总局数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statWinRate">0%</div>
+                    <div class="stat-label">📈 胜率</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statCreated">-</div>
+                    <div class="stat-label">📅 注册时间</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 头像选择弹窗 -->
+    <div class="avatar-modal" id="avatarModal">
+        <div class="avatar-modal-content">
+            <h3 class="section-title">
+                <i class="fas fa-smile"></i>
+                选择头像
+            </h3>
+            <div class="avatar-options" id="avatarOptions">
+                <!-- 动态生成 -->
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn cancel" onclick="closeAvatarModal()">取消</button>
+                <button class="modal-btn confirm" onclick="saveAvatar()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知 -->
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // 头像选项 - 增加到36个选择
+        const avatarOptions = [
+            // 游戏类
+            '🎮', '🀄', '🎲', '🎯', '🎪', '🎨', '🎭', '🎪',
+            // 动物类
+            '🐉', '🦁', '🐯', '🦊', '🐱', '🐲', '🦅', '🐺',
+            '🦄', '🐝', '🦋', '🐞', '🦊', '🐵', '🐸', '🐔',
+            // 人物类
+            '😎', '🤠', '👑', '🎩', '👻', '🤖', '🎃', '👼',
+            // 星星类
+            '⭐', '🌟', '💫', '✨', '🔥', '💎', '🏆', '🎖️'
+        ];
+
+        let userInfo = null;
+        let selectedAvatar = '';
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+            initAvatarOptions();
+        });
+
+        // 加载用户信息
+        async function loadUserInfo() {
+            const saved = localStorage.getItem('userInfo');
+            if (saved) {
+                userInfo = JSON.parse(saved);
+                updateDisplay();
+            } else {
+                // 游客模式
+                userInfo = {
+                    nickname: '游客_' + Math.floor(Math.random() * 10000),
+                    avatar: '🎮',
+                    coins: 1000,
+                    score: 15000,
+                    vip_level: 'normal',
+                    games_played: 0,
+                    wins: 0,
+                    created_at: new Date().toISOString()
+                };
+                updateDisplay();
+            }
+        }
+
+        // 更新显示
+        function updateDisplay() {
+            if (!userInfo) return;
+
+            // 头像
+            document.getElementById('avatarDisplay').textContent = userInfo.avatar || '🎮';
+            selectedAvatar = userInfo.avatar || '🎮';
+
+            // 昵称
+            document.getElementById('nicknameDisplay').textContent = userInfo.nickname;
+            document.getElementById('nicknameInput').value = userInfo.nickname;
+
+            // VIP标识
+            const badge = document.getElementById('vipBadge');
+            badge.className = `vip-badge ${userInfo.vip_level}`;
+            if (userInfo.vip_level === 'normal') {
+                badge.textContent = '普通会员';
+            } else if (userInfo.vip_level === 'vip') {
+                badge.textContent = 'VIP会员';
+            } else {
+                badge.textContent = '超级VIP';
+            }
+
+            // 账号
+            if (userInfo.account) {
+                document.getElementById('accountInput').value = userInfo.account;
+                if (userInfo.account_type === 'phone') {
+                    document.getElementById('accountInput').value =
+                        userInfo.account.substring(0, 3) + '****' + userInfo.account.substring(7);
+                }
+            }
+
+            // 统计数据
+            document.getElementById('statCoins').textContent = (userInfo.coins || 0).toLocaleString();
+            document.getElementById('statScore').textContent = (userInfo.score || 0).toLocaleString();
+            document.getElementById('statWins').textContent = userInfo.wins || 0;
+            document.getElementById('statGames').textContent = userInfo.games_played || 0;
+
+            const winRate = userInfo.games_played > 0
+                ? ((userInfo.wins / userInfo.games_played) * 100).toFixed(1)
+                : 0;
+            document.getElementById('statWinRate').textContent = winRate + '%';
+
+            if (userInfo.created_at) {
+                const date = new Date(userInfo.created_at);
+                document.getElementById('statCreated').textContent =
+                    `${date.getMonth() + 1}/${date.getDate()}`;
+            }
+        }
+
+        // 初始化头像选项
+        function initAvatarOptions() {
+            const container = document.getElementById('avatarOptions');
+            container.innerHTML = avatarOptions.map((avatar, index) => `
+                <div class="avatar-option ${avatar === selectedAvatar ? 'selected' : ''}"
+                     data-avatar="${avatar}" onclick="selectAvatar('${avatar}')">
+                    ${avatar}
+                </div>
+            `).join('');
+        }
+
+        // 选择头像
+        function selectAvatar(avatar) {
+            selectedAvatar = avatar;
+            document.querySelectorAll('.avatar-option').forEach(opt => {
+                opt.classList.toggle('selected', opt.dataset.avatar === avatar);
+            });
+        }
+
+        // 打开头像弹窗
+        function openAvatarModal() {
+            document.getElementById('avatarModal').classList.add('show');
+        }
+
+        // 关闭头像弹窗
+        function closeAvatarModal() {
+            document.getElementById('avatarModal').classList.remove('show');
+        }
+
+        // 保存头像
+        async function saveAvatar() {
+            userInfo.avatar = selectedAvatar;
+            localStorage.setItem('userInfo', JSON.stringify(userInfo));
+            updateDisplay();
+            closeAvatarModal();
+            showNotification('头像修改成功', 'success');
+
+            // 如果已登录，同步到服务器
+            if (userInfo.id) {
+                try {
+                    await fetch('/api/user/updateProfile', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            userId: userInfo.id,
+                            avatar: selectedAvatar
+                        })
+                    });
+                } catch (e) {
+                    console.error('同步头像失败:', e);
+                }
+            }
+        }
+
+        // 保存资料
+        async function saveProfile() {
+            const nickname = document.getElementById('nicknameInput').value.trim();
+
+            if (!nickname || nickname.length < 2 || nickname.length > 20) {
+                showNotification('请输入2-20个字符的昵称', 'error');
+                return;
+            }
+
+            if (!/^[\u4e00-\u9fa5a-zA-Z0-9_]+$/.test(nickname)) {
+                showNotification('昵称只能包含中文、字母、数字和下划线', 'error');
+                return;
+            }
+
+            userInfo.nickname = nickname;
+            localStorage.setItem('userInfo', JSON.stringify(userInfo));
+            updateDisplay();
+            showNotification('昵称修改成功', 'success');
+
+            // 如果已登录，同步到服务器
+            if (userInfo.id) {
+                try {
+                    await fetch('/api/user/updateProfile', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            userId: userInfo.id,
+                            nickname: nickname
+                        })
+                    });
+                } catch (e) {
+                    console.error('同步昵称失败:', e);
+                }
+            }
+        }
+
+        // 显示通知
+        function showNotification(message, type = 'success') {
+            const notif = document.getElementById('notification');
+            notif.textContent = message;
+            notif.className = `notification ${type} show`;
+            setTimeout(() => notif.classList.remove('show'), 3000);
+        }
+
+        // 快捷功能跳转
+        function goToRecharge() {
+            window.location.href = '/recharge.html';
+        }
+
+        function goToVIP() {
+            window.location.href = '/vip.html';
+        }
+
+        function goToGameRecords() {
+            window.location.href = '/game-records.html';
+        }
+
+        function goToOrderHistory() {
+            window.location.href = '/order-history.html';
+        }
+
+        function goToGouji() {
+            window.location.href = '/gouji.html';
+        }
+
+        function goToHome() {
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>

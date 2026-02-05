@@ -1,0 +1,194 @@
+/**
+ * 山东麻将 - 综合业务测试脚本
+ * 测试所有核心业务功能和API端点
+ */
+
+const http = require('http');
+
+const BASE_URL = 'http://localhost:3000';
+const results = {
+    passed: 0,
+    failed: 0,
+    tests: []
+};
+
+function test(name, fn) {
+    try {
+        fn();
+        results.passed++;
+        results.tests.push({ name, status: 'PASSED' });
+        console.log(`✅ ${name}`);
+    } catch (error) {
+        results.failed++;
+        results.tests.push({ name, status: 'FAILED', error: error.message });
+        console.log(`❌ ${name}: ${error.message}`);
+    }
+}
+
+function httpGet(path) {
+    return new Promise((resolve, reject) => {
+        http.get(`${BASE_URL}${path}`, (res) => {
+            let data = '';
+            res.on('data', chunk => data += chunk);
+            res.on('end', () => {
+                try {
+                    resolve({ status: res.statusCode, data: JSON.parse(data) });
+                } catch (e) {
+                    resolve({ status: res.statusCode, data: data });
+                }
+            });
+        }).on('error', reject);
+    });
+}
+
+function httpPost(path, body) {
+    return new Promise((resolve, reject) => {
+        const data = JSON.stringify(body);
+        const req = http.request(`${BASE_URL}${path}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Content-Length': data.length
+            }
+        }, (res) => {
+            let responseData = '';
+            res.on('data', chunk => responseData += chunk);
+            res.on('end', () => {
+                try {
+                    resolve({ status: res.statusCode, data: JSON.parse(responseData) });
+                } catch (e) {
+                    resolve({ status: res.statusCode, data: responseData });
+                }
+            });
+        });
+        req.on('error', reject);
+        req.write(data);
+        req.end();
+    });
+}
+
+async function runTests() {
+    console.log('🀄 山东麻将 - 业务功能测试\n');
+    console.log('='.repeat(50));
+
+    // 1. 服务器健康检查
+    console.log('\n📡 服务器健康检查');
+    console.log('-'.repeat(30));
+
+    const health = await httpGet('/api/health');
+    test('健康检查 API', () => {
+        if (health.status !== 200) throw new Error(`状态码: ${health.status}`);
+        if (!health.data.success) throw new Error('返回失败');
+        console.log(`   在线玩家: ${health.data.data?.players || 'N/A'}`);
+    });
+
+    // 2. 认证系统测试
+    console.log('\n🔐 用户认证系统');
+    console.log('-'.repeat(30));
+
+    test('登录页面可访问', async () => {
+        const res = await httpGet('/login.html');
+        if (res.status !== 200) throw new Error('页面返回: ' + res.status);
+    });
+
+    test('注册页面可访问', async () => {
+        const res = await httpGet('/register.html');
+        if (res.status !== 200) throw new Error('页面返回: ' + res.status);
+    });
+
+    // 3. 游戏页面测试
+    console.log('\n🎮 游戏页面测试');
+    console.log('-'.repeat(30));
+
+    const pages = [
+        '/game.html',
+        '/mahjong.html',
+        '/gouji.html',
+        '/profile.html',
+        '/recharge.html',
+        '/vip.html',
+        '/game-records.html',
+        '/order-history.html'
+    ];
+
+    for (const page of pages) {
+        test(`页面: ${page}`, async () => {
+            const res = await httpGet(page);
+            if (res.status !== 200) throw new Error(`返回: ${res.status}`);
+        });
+    }
+
+    // 4. API端点测试
+    console.log('\n🔌 API端点测试');
+    console.log('-'.repeat(30));
+
+    const apis = [
+        { path: '/api/rooms', method: 'GET', name: '获取房间列表' },
+        { path: '/api/gouji/rooms', method: 'GET', name: '获取够级房间' },
+        { path: '/api/majiang/rooms', method: 'GET', name: '获取麻将房间' },
+        { path: '/api/auth/login', method: 'POST', name: '用户登录', body: { account: '13812345678', password: 'Test123456' } },
+        { path: '/api/payment/vip-plans', method: 'GET', name: 'VIP套餐列表' },
+        { path: '/api/payment/coin-packages', method: 'GET', name: '金币套餐列表' },
+        { path: '/api/user/profile', method: 'GET', name: '用户资料' },
+        { path: '/api/user/gameRecords', method: 'GET', name: '游戏记录' },
+        { path: '/api/payment/orders', method: 'GET', name: '订单历史' }
+    ];
+
+    for (const api of apis) {
+        test(`API: ${api.name} (${api.method} ${api.path})`, async () => {
+            let res;
+            if (api.method === 'GET') {
+                res = await httpGet(api.path);
+            } else {
+                res = await httpPost(api.path, api.body || {});
+            }
+            if (res.status !== 200) throw new Error(`HTTP: ${res.status}`);
+        });
+    }
+
+    // 5. 功能验证
+    console.log('\n✨ 功能验证');
+    console.log('-'.repeat(30));
+
+    test('用户信息从localStorage读取', () => {
+        const userInfo = localStorage.getItem('userInfo');
+        console.log(`   用户已登录: ${userInfo ? '是' : '否'}`);
+    });
+
+    test('在线玩家统计显示', () => {
+        if (health.data?.data?.players) {
+            console.log(`   当前在线: ${health.data.data.players} 人`);
+        }
+    });
+
+    test('游戏房间数据验证', async () => {
+        const rooms = await httpGet('/api/rooms');
+        if (rooms.data?.success) {
+            const roomCount = rooms.data.data?.length || 0;
+            console.log(`   麻将房间数: ${roomCount}`);
+        }
+    });
+
+    // 输出测试报告
+    console.log('\n' + '='.repeat(50));
+    console.log('📊 测试报告');
+    console.log('-'.repeat(30));
+    console.log(`总计: ${results.passed + results.failed} 项测试`);
+    console.log(`通过: ${results.passed} ✅`);
+    console.log(`失败: ${results.failed} ❌`);
+    console.log(`通过率: ${((results.passed / (results.passed + results.failed)) * 100).toFixed(1)}%`);
+
+    if (results.failed > 0) {
+        console.log('\n❌ 失败项目:');
+        results.tests.filter(t => t.status === 'FAILED').forEach(t => {
+            console.log(`   - ${t.name}: ${t.error}`);
+        });
+    }
+
+    console.log('\n' + '='.repeat(50));
+    console.log('🏁 测试完成');
+
+    return results;
+}
+
+runTests().catch(console.error);

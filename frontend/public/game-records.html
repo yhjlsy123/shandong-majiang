@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <title>游戏记录 - 山东麻将</title>
+    <script src="/styles/tailwind.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #2c3e50 50%, #1a1a2e 100%);
+            min-height: 100vh;
+            color: #ecf0f1;
+        }
+        .header {
+            background: linear-gradient(180deg, rgba(30,30,50,0.95) 0%, rgba(20,20,40,0.98) 100%);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid rgba(255,215,0,0.3);
+        }
+        .back-btn {
+            color: #ffd700;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .page-title {
+            flex: 1;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+        .records-list {
+            margin-top: 1rem;
+        }
+        .record-card {
+            background: rgba(30,30,50,0.9);
+            border-radius: 15px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        .record-game {
+            font-weight: 600;
+            color: #ffd700;
+        }
+        .record-date {
+            font-size: 0.85rem;
+            color: #bdc3c7;
+        }
+        .record-result {
+            display: flex;
+            gap: 1rem;
+        }
+        .result-item {
+            font-size: 0.9rem;
+        }
+        .win { color: #27ae60; }
+        .lose { color: #e74c3c; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span class="back-btn" onclick="window.history.back()">
+            <i class="fas fa-arrow-left"></i> 返回
+        </span>
+        <div class="page-title">🎮 游戏记录</div>
+        <div style="width: 60px;"></div>
+    </div>
+    
+    <div class="container">
+        <div id="recordsList" class="records-list">
+            <div style="text-align: center; padding: 2rem; color: #bdc3c7;">
+                <i class="fas fa-spinner fa-spin" style="font-size: 2rem; margin-bottom: 1rem;"></i>
+                <p>加载中...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let userInfo = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+        });
+
+        function loadUserInfo() {
+            const saved = localStorage.getItem('userInfo');
+            if (saved) {
+                userInfo = JSON.parse(saved);
+                loadGameRecords();
+            } else {
+                document.getElementById('recordsList').innerHTML = `
+                    <div style="text-align: center; padding: 3rem; color: #bdc3c7;">
+                        <i class="fas fa-user" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                        <p>请先登录查看游戏记录</p>
+                        <a href="login.html" style="color: #ffd700; margin-top: 1rem; display: inline-block;">去登录</a>
+                    </div>
+                `;
+            }
+        }
+
+        async function loadGameRecords() {
+            try {
+                const response = await fetch(`/api/user/gameRecords?userId=${userInfo.id}`);
+                const data = await response.json();
+                
+                if (data.success && data.data && data.data.length > 0) {
+                    renderRecords(data.data);
+                } else {
+                    document.getElementById('recordsList').innerHTML = `
+                        <div style="text-align: center; padding: 3rem; color: #bdc3c7;">
+                            <i class="fas fa-gamepad" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                            <p>暂无游戏记录</p>
+                            <a href="/" style="color: #ffd700; margin-top: 1rem; display: inline-block;">去游戏</a>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('加载游戏记录失败:', error);
+                document.getElementById('recordsList').innerHTML = `
+                    <div style="text-align: center; padding: 3rem; color: #e74c3c;">
+                        <i class="fas fa-exclamation-triangle" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                        <p>加载失败，请刷新重试</p>
+                    </div>
+                `;
+            }
+        }
+
+        function renderRecords(records) {
+            document.getElementById('recordsList').innerHTML = records.map(record => `
+                <div class="record-card">
+                    <div class="record-header">
+                        <span class="record-game">
+                            ${record.game_type === 'gouji' ? '🀄 山东够级' : '🎴 山东麻将'}
+                        </span>
+                        <span class="record-date">${new Date(record.created_at).toLocaleString()}</span>
+                    </div>
+                    <div class="record-result">
+                        <span class="result-item">
+                            积分: <span class="${record.score >= 0 ? 'win' : 'lose'}">
+                                ${record.score >= 0 ? '+' : ''}${record.score}
+                            </span>
+                        </span>
+                        <span class="result-item">
+                            结果: <span class="${record.win ? 'win' : 'lose'}">
+                                ${record.win ? '胜利 🏆' : '失败'}
+                            </span>
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>

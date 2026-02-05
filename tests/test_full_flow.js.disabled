@@ -1,0 +1,484 @@
+/**
+ * 山东麻将 - 完整业务流程测试
+ * 测试流程：注册 → 登录 → 麻将房间游戏 → 首页 → 够级房间游戏
+ */
+
+const { chromium } = require('playwright');
+
+const BASE_URL = 'http://localhost:3000';
+const TIMEOUT = 30000;
+const DELAY = 1000;
+
+// 测试用户数据
+const TEST_USER = {
+  username: `testuser_${Date.now()}`,
+  email: `test_${Date.now()}@example.com`,
+  phone: `138${String(Date.now()).slice(-8)}`,
+  password: 'Test123456'
+};
+
+// 测试报告
+const report = {
+  startTime: new Date(),
+  tests: [],
+  errors: [],
+  screenshots: []
+};
+
+async function log(message, type = 'info') {
+  const timestamp = new Date().toLocaleTimeString();
+  const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : type === 'warn' ? '⚠️' : 'ℹ️';
+  console.log(`[${timestamp}] ${prefix} ${message}`);
+  
+  if (type === 'error') {
+    report.errors.push({ time: timestamp, message });
+  }
+}
+
+async function takeScreenshot(page, name) {
+  const filename = `test_screenshots/${name}_${Date.now()}.png`;
+  await page.screenshot({ path: filename, fullPage: true });
+  report.screenshots.push(filename);
+  log(`截图已保存: ${filename}`, 'info');
+}
+
+async function addTestResult(name, passed, details = '') {
+  report.tests.push({
+    name,
+    passed,
+    details,
+    time: new Date().toLocaleTimeString()
+  });
+  log(`${passed ? '✅' : '❌'} ${name}${details ? ': ' + details : ''}`, passed ? 'success' : 'error');
+}
+
+async function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function testRegistration(page) {
+  log('开始测试用户注册流程...');
+  
+  try {
+    // 1. 访问注册页面
+    await page.goto(`${BASE_URL}/register.html`, { timeout: TIMEOUT });
+    await sleep(DELAY);
+    
+    // 检查页面元素
+    const title = await page.title();
+    addTestResult('注册页面加载', title.includes('注册'), title);
+    
+    // 2. 填写注册信息
+    await page.fill('#username', TEST_USER.username);
+    await page.fill('#email', TEST_USER.email);
+    await page.fill('#phone', TEST_USER.phone);
+    await page.fill('#password', TEST_USER.password);
+    await page.fill('#confirmPassword', TEST_USER.password);
+    
+    log('注册信息已填写');
+    
+    // 3. 点击注册按钮
+    await page.click('button[type="submit"]');
+    await sleep(DELAY * 2);
+    
+    // 4. 检查注册结果
+    const currentUrl = page.url();
+    const isRegistered = currentUrl.includes('login.html') || 
+                         await page.locator('text=注册成功').isVisible().catch(() => false) ||
+                         await page.locator('text=成功').isVisible().catch(() => false);
+    
+    addTestResult('用户注册', isRegistered, currentUrl);
+    await takeScreenshot(page, 'registration_result');
+    
+    return isRegistered;
+    
+  } catch (error) {
+    log(`注册测试失败: ${error.message}`, 'error');
+    await takeScreenshot(page, 'registration_error');
+    return false;
+  }
+}
+
+async function testLogin(page) {
+  log('开始测试用户登录流程...');
+  
+  try {
+    // 如果不在登录页面，先访问登录页面
+    if (!page.url().includes('login.html')) {
+      await page.goto(`${BASE_URL}/login.html`, { timeout: TIMEOUT });
+      await sleep(DELAY);
+    }
+    
+    // 检查页面元素
+    const title = await page.title();
+    addTestResult('登录页面加载', title.includes('登录'), title);
+    
+    // 1. 填写登录信息
+    await page.fill('#username', TEST_USER.username);
+    await page.fill('#password', TEST_USER.password);
+    
+    log('登录信息已填写');
+    
+    // 2. 点击登录按钮
+    await page.click('button[type="submit"]');
+    await sleep(DELAY * 2);
+    
+    // 3. 检查登录结果 - 应该跳转到游戏大厅
+    const currentUrl = page.url();
+    const isLoggedIn = currentUrl.includes('game.html') || 
+                       await page.locator('text=游戏大厅').isVisible().catch(() => false) ||
+                       await page.locator('text=欢迎').isVisible().catch(() => false);
+    
+    addTestResult('用户登录', isLoggedIn, currentUrl);
+    await takeScreenshot(page, 'login_result');
+    
+    return isLoggedIn;
+    
+  } catch (error) {
+    log(`登录测试失败: ${error.message}`, 'error');
+    await takeScreenshot(page, 'login_error');
+    return false;
+  }
+}
+
+async function testMahjongRoom(page) {
+  log('开始测试麻将房间游戏流程...');
+  
+  try {
+    // 确保在游戏大厅
+    if (!page.url().includes('game.html')) {
+      await page.goto(`${BASE_URL}/game.html`, { timeout: TIMEOUT });
+      await sleep(DELAY);
+    }
+    
+    addTestResult('游戏大厅加载', true, page.url());
+    
+    // 1. 找到并点击山东麻将房间
+    const mahjongButton = await page.locator('text=山东麻将').first();
+    if (await mahjongButton.isVisible()) {
+      await mahjongButton.click();
+      await sleep(DELAY * 2);
+      
+      // 检查是否进入麻将房间
+      const inMahjongRoom = page.url().includes('mahjong.html') || 
+                           await page.locator('text=麻将').isVisible().catch(() => false);
+      
+      addTestResult('进入麻将房间', inMahjongRoom);
+      await takeScreenshot(page, 'mahjong_room');
+      
+      if (inMahjongRoom) {
+        // 2. 测试麻将游戏功能
+        await testMahjongGameplay(page);
+      }
+      
+      return inMahjongRoom;
+    } else {
+      addTestResult('找到麻将入口', false, '未找到山东麻将按钮');
+      return false;
+    }
+    
+  } catch (error) {
+    log(`麻将房间测试失败: ${error.message}`, 'error');
+    await takeScreenshot(page, 'mahjong_error');
+    return false;
+  }
+}
+
+async function testMahjongGameplay(page) {
+  log('测试麻将游戏进行中...');
+  
+  try {
+    // 等待页面完全加载
+    await sleep(DELAY * 2);
+    
+    // 1. 点击摸牌按钮开始游戏
+    const drawButton = await page.locator('text=摸牌').first();
+    if (await drawButton.isVisible()) {
+      await drawButton.click();
+      await sleep(DELAY);
+      addTestResult('麻将摸牌', true);
+      await takeScreenshot(page, 'mahjong_draw');
+    } else {
+      addTestResult('麻将摸牌', false, '摸牌按钮不可见');
+    }
+    
+    // 2. 选择一张牌
+    const playerTiles = page.locator('.player-tiles .tile, .hand .tile, .player-hand .tile');
+    const tileCount = await playerTiles.count();
+    addTestResult('麻将手牌显示', tileCount > 0, `显示 ${tileCount} 张牌`);
+    
+    if (tileCount > 0) {
+      // 选择第一张牌
+      await playerTiles.first().click();
+      await sleep(DELAY);
+      addTestResult('麻将选牌', true);
+      
+      // 3. 点击出牌按钮
+      const playButton = await page.locator('text=出牌').first();
+      if (await playButton.isVisible()) {
+        await playButton.click();
+        await sleep(DELAY);
+        addTestResult('麻将自己出牌', true);
+        await takeScreenshot(page, 'mahjong_play');
+      }
+    }
+    
+    // 4. 测试操作按钮
+    const passButton = await page.locator('text=过').first();
+    if (await passButton.isVisible()) {
+      await passButton.click();
+      await sleep(DELAY);
+      addTestResult('麻将过牌', true);
+    }
+    
+    // 5. 测试离开房间
+    const leaveButton = await page.locator('text=离开').first();
+    if (await leaveButton.isVisible()) {
+      await leaveButton.click();
+      await sleep(DELAY);
+      addTestResult('离开麻将房间', true);
+      await takeScreenshot(page, 'mahjong_leave');
+    }
+    
+  } catch (error) {
+    log(`麻将游戏测试失败: ${error.message}`, 'error');
+    await takeScreenshot(page, 'mahjong_gameplay_error');
+  }
+}
+
+async function testGoujiRoom(page) {
+  log('开始测试够级房间游戏流程...');
+  
+  try {
+    // 确保在游戏大厅
+    await page.goto(`${BASE_URL}/game.html`, { timeout: TIMEOUT });
+    await sleep(DELAY);
+    
+    // 1. 找到并点击够级大战
+    const goujiButton = await page.locator('text=够级大战').first();
+    if (await goujiButton.isVisible()) {
+      await goujiButton.click();
+      await sleep(DELAY * 2);
+      
+      // 检查是否进入够级房间
+      const inGoujiRoom = page.url().includes('gouji.html') || 
+                         await page.locator('text=够级').isVisible().catch(() => false) ||
+                         await page.locator('text=发牌').isVisible().catch(() => false);
+      
+      addTestResult('进入够级房间', inGoujiRoom);
+      await takeScreenshot(page, 'gouji_room');
+      
+      if (inGoujiRoom) {
+        // 2. 测试够级游戏功能
+        await testGoujiGameplay(page);
+      }
+      
+      return inGoujiRoom;
+    } else {
+      addTestResult('找到够级入口', false, '未找到够级大战按钮');
+      return false;
+    }
+    
+  } catch (error) {
+    log(`够级房间测试失败: ${error.message}`, 'error');
+    await takeScreenshot(page, 'gouji_error');
+    return false;
+  }
+}
+
+async function testGoujiGameplay(page) {
+  log('测试够级游戏进行中...');
+  
+  try {
+    // 等待页面完全加载
+    await sleep(DELAY * 2);
+    
+    // 1. 点击发牌按钮
+    const dealButton = await page.locator('text=发牌').first();
+    if (await dealButton.isVisible()) {
+      await dealButton.click();
+      await sleep(DELAY);
+      addTestResult('够级发牌', true);
+      await takeScreenshot(page, 'gouji_deal');
+    } else {
+      // 尝试其他可能的按钮
+      const startButton = await page.locator('text=开始').first();
+      if (await startButton.isVisible()) {
+        await startButton.click();
+        await sleep(DELAY);
+        addTestResult('够级开始', true);
+      }
+    }
+    
+    // 2. 检查手牌显示
+    const handCards = page.locator('.hand-cards, .player-hand, .hand');
+    const cardCount = await handCards.count();
+    addTestResult('够级手牌显示', cardCount > 0 || await page.locator('.card').count() > 0);
+    
+    // 3. 测试操作
+    const passButton = await page.locator('text=不要').first();
+    if (await passButton.isVisible()) {
+      await passButton.click();
+      await sleep(DELAY);
+      addTestResult('够级不要', true);
+    }
+    
+    // 4. 测试离开
+    const backButton = await page.locator('text=返回大厅').first();
+    if (await backButton.isVisible()) {
+      await backButton.click();
+      await sleep(DELAY);
+      addTestResult('够级返回大厅', true);
+      await takeScreenshot(page, 'gouji_leave');
+    }
+    
+  } catch (error) {
+    log(`够级游戏测试失败: ${error.message}`, 'error');
+    await takeScreenshot(page, 'gouji_gameplay_error');
+  }
+}
+
+async function testOtherPages(page) {
+  log('测试其他页面...');
+  
+  try {
+    // 测试个人中心
+    await page.goto(`${BASE_URL}/profile.html`, { timeout: TIMEOUT });
+    await sleep(DELAY);
+    addTestResult('个人中心访问', page.url().includes('profile'));
+    await takeScreenshot(page, 'profile');
+    
+    // 测试战绩查询
+    await page.goto(`${BASE_URL}/game-records.html`, { timeout: TIMEOUT });
+    await sleep(DELAY);
+    addTestResult('战绩查询访问', page.url().includes('game-records'));
+    await takeScreenshot(page, 'game_records');
+    
+    // 测试充值页面
+    await page.goto(`${BASE_URL}/recharge.html`, { timeout: TIMEOUT });
+    await sleep(DELAY);
+    addTestResult('充值页面访问', page.url().includes('recharge'));
+    await takeScreenshot(page, 'recharge');
+    
+  } catch (error) {
+    log(`其他页面测试失败: ${error.message}`, 'error');
+  }
+}
+
+async function generateReport() {
+  report.endTime = new Date();
+  report.duration = report.endTime - report.startTime;
+  report.summary = {
+    total: report.tests.length,
+    passed: report.tests.filter(t => t.passed).length,
+    failed: report.tests.filter(t => !t.passed).length,
+    passRate: `${((report.tests.filter(t => t.passed).length / report.tests.length) * 100).toFixed(1)}%`
+  };
+  
+  // 保存报告
+  const fs = require('fs');
+  fs.writeFileSync(
+    'test_report.json',
+    JSON.stringify(report, null, 2)
+  );
+  
+  // 输出报告摘要
+  console.log('\n' + '='.repeat(60));
+  console.log('📊 测试报告摘要');
+  console.log('='.repeat(60));
+  console.log(`总测试数: ${report.summary.total}`);
+  console.log(`通过: ${report.summary.passed}`);
+  console.log(`失败: ${report.summary.failed}`);
+  console.log(`通过率: ${report.summary.passRate}`);
+  console.log(`耗时: ${(report.duration / 1000).toFixed(2)}秒`);
+  console.log(`截图数: ${report.screenshots.length}`);
+  
+  if (report.errors.length > 0) {
+    console.log('\n错误列表:');
+    report.errors.forEach(e => console.log(`  - [${e.time}] ${e.message}`));
+  }
+  
+  console.log('='.repeat(60));
+  console.log(`详细报告已保存到: test_report.json`);
+  console.log(`截图已保存到: test_screenshots/`);
+}
+
+async function main() {
+  log('🀄 开始山东麻将完整业务流程测试...');
+  log(`测试用户: ${TEST_USER.username}`);
+  log(`测试时间: ${report.startTime.toLocaleString()}`);
+  
+  // 确保截图目录存在
+  const fs = require('fs');
+  if (!fs.existsSync('test_screenshots')) {
+    fs.mkdirSync('test_screenshots', { recursive: true });
+  }
+  
+  let browser;
+  
+  try {
+    // 启动浏览器
+    browser = await chromium.launch({ 
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox']
+    });
+    
+    const context = await browser.newContext({
+      viewport: { width: 1920, height: 1080 }
+    });
+    
+    const page = await context.newPage();
+    
+    // 监听控制台错误
+    page.on('console', msg => {
+      if (msg.type() === 'error') {
+        log(`控制台错误: ${msg.text()}`, 'warn');
+      }
+    });
+    
+    page.on('pageerror', error => {
+      log(`页面错误: ${error.message}`, 'error');
+    });
+    
+    // 1. 测试注册
+    log('\n📝 步骤1: 测试用户注册');
+    await testRegistration(page);
+    
+    // 2. 测试登录
+    log('\n🔐 步骤2: 测试用户登录');
+    await testLogin(page);
+    
+    // 3. 测试麻将房间
+    log('\️⃣ 步骤3: 测试麻将房间');
+    await testMahjongRoom(page);
+    
+    // 4. 返回游戏大厅
+    log('\n🏠 步骤4: 返回游戏大厅');
+    await page.goto(`${BASE_URL}/game.html`, { timeout: TIMEOUT });
+    await sleep(DELAY);
+    addTestResult('返回游戏大厅', page.url().includes('game'));
+    
+    // 5. 测试够级房间
+    log('\️⃣ 步骤5: 测试够级房间');
+    await testGoujiRoom(page);
+    
+    // 6. 测试其他页面
+    log('\n📄 步骤6: 测试其他页面');
+    await testOtherPages(page);
+    
+  } catch (error) {
+    log(`测试过程出错: ${error.message}`, 'error');
+  } finally {
+    if (browser) {
+      await browser.close();
+    }
+    
+    // 生成报告
+    await generateReport();
+    
+    log('\n🎉 测试完成！');
+  }
+}
+
+// 运行测试
+main().catch(console.error);

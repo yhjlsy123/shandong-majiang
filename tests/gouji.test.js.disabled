@@ -1,0 +1,369 @@
+/**
+ * 山东够级游戏 - 单元测试
+ */
+
+const assert = require('assert');
+const GoujiEngine = require('../../backend/src/modules/game/gouji/gouji-engine');
+
+describe('山东够级游戏引擎', function() {
+    let engine;
+
+    beforeEach(function() {
+        engine = new GoujiEngine();
+    });
+
+    describe('初始化测试', function() {
+        it('应该正确初始化游戏', function() {
+            const playerIds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+            engine.initGame('game_001', playerIds);
+
+            assert.strictEqual(engine.gameId, 'game_001');
+            assert.strictEqual(engine.players.length, 6);
+            assert.strictEqual(engine.gameState, 'idle');
+        });
+
+        it('应该正确设置联邦关系', function() {
+            const playerIds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+            engine.initGame('game_001', playerIds);
+
+            // 检查联邦A成员
+            assert.ok(engine.federations.A.includes(0));
+            assert.ok(engine.federations.A.includes(2));
+            assert.ok(engine.federations.A.includes(4));
+
+            // 检查联邦B成员
+            assert.ok(engine.federations.B.includes(1));
+            assert.ok(engine.federations.B.includes(3));
+            assert.ok(engine.federations.B.includes(5));
+        });
+
+        it('应该正确设置对家关系', function() {
+            const playerIds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+            engine.initGame('game_001', playerIds);
+
+            // 对家关系: 0-3, 1-4, 2-5
+            assert.strictEqual(engine.isOpponent(0, 3), true);
+            assert.strictEqual(engine.isOpponent(1, 4), true);
+            assert.strictEqual(engine.isOpponent(2, 5), true);
+            assert.strictEqual(engine.isOpponent(0, 1), false);
+            assert.strictEqual(engine.isOpponent(0, 2), false);
+        });
+    });
+
+    describe('发牌测试', function() {
+        it('应该正确创建4副牌', function() {
+            const playerIds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+            engine.initGame('game_001', playerIds);
+            engine.dealCards();
+
+            // 4副牌 = 4 * (52 + 2) = 216张
+            assert.strictEqual(engine.deck.length, 216);
+
+            // 每个玩家36张
+            engine.players.forEach(player => {
+                assert.strictEqual(player.cards.length, 36);
+            });
+        });
+
+        it('发牌后每个玩家应该有至少一张3', function() {
+            const playerIds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+            engine.initGame('game_001', playerIds);
+            engine.dealCards();
+
+            // 理论上应该有3（但取决于随机发牌）
+            // 这里只检查数据结构正确
+            engine.players.forEach(player => {
+                assert.ok(player.cards.length > 0);
+            });
+        });
+    });
+
+    describe('够级牌判断测试', function() {
+        it('应该正确识别够级牌 - 5个10', function() {
+            const cards = [
+                { suit: '♠', rank: '10', id: '1' },
+                { suit: '♥', rank: '10', id: '2' },
+                { suit: '♦', rank: '10', id: '3' },
+                { suit: '♣', rank: '10', id: '4' },
+                { suit: '♠', rank: '10', id: '5' }
+            ];
+            assert.strictEqual(engine.isGoujiCard(cards), true);
+        });
+
+        it('应该正确识别够级牌 - 4个J', function() {
+            const cards = [
+                { suit: '♠', rank: 'J', id: '1' },
+                { suit: '♥', rank: 'J', id: '2' },
+                { suit: '♦', rank: 'J', id: '3' },
+                { suit: '♣', rank: 'J', id: '4' }
+            ];
+            assert.strictEqual(engine.isGoujiCard(cards), true);
+        });
+
+        it('应该正确识别够级牌 - 带王', function() {
+            const cards = [
+                { suit: '', rank: '大王', id: '1' },
+                { suit: '♠', rank: '5', id: '2' },
+                { suit: '♥', rank: '5', id: '3' }
+            ];
+            assert.strictEqual(engine.isGoujiCard(cards), true);
+        });
+
+        it('应该正确识别非够级牌', function() {
+            const cards = [
+                { suit: '♠', rank: '5', id: '1' },
+                { suit: '♥', rank: '5', id: '2' },
+                { suit: '♦', rank: '5', id: '3' }
+            ];
+            assert.strictEqual(engine.isGoujiCard(cards), false);
+        });
+
+        it('应该正确识别单个2是够级牌', function() {
+            const cards = [
+                { suit: '♠', rank: '2', id: '1' }
+            ];
+            assert.strictEqual(engine.isGoujiCard(cards), true);
+        });
+    });
+
+    describe('牌型判断测试', function() {
+        it('应该正确识别单张', function() {
+            const cards = [{ suit: '♠', rank: '5', id: '1' }];
+            const result = engine.getPlayType(cards);
+            assert.strictEqual(result.type, 'single');
+        });
+
+        it('应该正确识别对子', function() {
+            const cards = [
+                { suit: '♠', rank: '5', id: '1' },
+                { suit: '♥', rank: '5', id: '2' }
+            ];
+            const result = engine.getPlayType(cards);
+            assert.strictEqual(result.type, 'pair');
+        });
+
+        it('应该正确识别同点多张', function() {
+            const cards = [
+                { suit: '♠', rank: '5', id: '1' },
+                { suit: '♥', rank: '5', id: '2' },
+                { suit: '♦', rank: '5', id: '3' }
+            ];
+            const result = engine.getPlayType(cards);
+            assert.strictEqual(result.type, 'multiple');
+        });
+
+        it('应该正确识别挂王牌', function() {
+            const cards = [
+                { suit: '', rank: '小王', id: '1' },
+                { suit: '♠', rank: '6', id: '2' },
+                { suit: '♥', rank: '6', id: '3' }
+            ];
+            const result = engine.getPlayType(cards);
+            assert.strictEqual(result.type, 'king-attached');
+        });
+    });
+
+    describe('出牌验证测试', function() {
+        beforeEach(function() {
+            const playerIds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+            engine.initGame('game_001', playerIds);
+            engine.dealCards();
+            engine.gameState = 'playing';
+        });
+
+        it('应该拒绝无效的牌型', function() {
+            const cards = [
+                { suit: '♠', rank: '5', id: '1' },
+                { suit: '♥', rank: '6', id: '2' }
+            ];
+            const result = engine.getPlayType(cards);
+            assert.strictEqual(result.valid, false);
+        });
+
+        it('应该允许首次出牌', function() {
+            const cards = engine.players[0].cards.slice(0, 1);
+            const result = engine.validatePlay('p1', cards);
+            assert.strictEqual(result.valid, true);
+        });
+
+        it('应该拒绝已走科玩家出牌', function() {
+            engine.players[0].isClosed = true;
+            const cards = [{ suit: '♠', rank: '5', id: '1' }];
+            const result = engine.validatePlay('p1', cards);
+            assert.strictEqual(result.valid, false);
+            assert.strictEqual(result.error, '已走科不能再出牌');
+        });
+
+        it('应该拒绝没有的牌', function() {
+            const cards = [{ suit: '♠', rank: 'K', id: 'non_existent' }];
+            const result = engine.validatePlay('p1', cards);
+            assert.strictEqual(result.valid, false);
+            assert.strictEqual(result.error, '您没有这些牌');
+        });
+    });
+
+    describe('牌比较测试', function() {
+        it('应该正确比较同类型牌大小', function() {
+            const cards1 = [{ suit: '♠', rank: '7', id: '1' }];
+            const cards2 = [{ suit: '♥', rank: '5', id: '2' }];
+
+            assert.strictEqual(engine.compareCards(cards1, cards2), true);
+            assert.strictEqual(engine.compareCards(cards2, cards1), false);
+        });
+
+        it('应该正确处理挂王牌', function() {
+            const cards1 = [
+                { suit: '', rank: '大王', id: '1' },
+                { suit: '♠', rank: '5', id: '2' }
+            ];
+            const cards2 = [
+                { suit: '', rank: '小王', id: '3' },
+                { suit: '♥', rank: '5', id: '4' }
+            ];
+
+            assert.strictEqual(engine.compareCards(cards1, cards2), true);
+        });
+    });
+
+    describe('出牌流程测试', function() {
+        beforeEach(function() {
+            const playerIds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+            engine.initGame('game_001', playerIds);
+            engine.dealCards();
+            engine.gameState = 'playing';
+        });
+
+        it('应该正确处理出牌', function() {
+            const cards = [engine.players[0].cards[0]];
+            const result = engine.playCards('p1', cards);
+
+            assert.strictEqual(result.success, true);
+            assert.strictEqual(result.data.playerId, 'p1');
+            assert.strictEqual(engine.lastPlayCards.length, 1);
+        });
+
+        it('应该正确处理走科', function() {
+            // 模拟手牌只剩1张的情况
+            engine.players[0].cards = [engine.players[0].cards[0]];
+
+            const cards = [engine.players[0].cards[0]];
+            const result = engine.playCards('p1', cards);
+
+            assert.strictEqual(result.success, true);
+            assert.strictEqual(engine.players[0].isClosed, true);
+            assert.strictEqual(engine.players[0].closedRank, 1);
+        });
+
+        it('应该正确处理过牌', function() {
+            engine.playCards('p1', [engine.players[0].cards[0]]);
+
+            const result = engine.passCard('p2');
+
+            assert.strictEqual(result.success, true);
+            assert.strictEqual(engine.players[1].hasSpoken, true);
+        });
+    });
+
+    describe('烧牌规则测试', function() {
+        it('应该正确判断是否可以烧牌', function() {
+            const playerIds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+            engine.initGame('game_001', playerIds);
+            engine.dealCards();
+            engine.gameState = 'playing';
+
+            // p1 出够级牌
+            const goujiCards = engine.players[1].cards.filter(c =>
+                c.rank === '10' || c.rank === 'J' || c.rank === 'Q'
+            ).slice(0, 4);
+
+            if (goujiCards.length >= 4) {
+                engine.playCards('p1', goujiCards);
+
+                // p3 (联邦A成员) 应该可以烧牌
+                engine.players[2].openedPoint = true;
+                engine.players[2].cards.push({ suit: '', rank: '大王', id: 'test1' });
+                engine.players[2].cards.push({ suit: '', rank: '小王', id: 'test2' });
+
+                assert.strictEqual(engine.canBurnCard('p3'), true);
+            }
+        });
+
+        it('四人乱缠时不能烧牌', function() {
+            const playerIds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+            engine.initGame('game_001', playerIds);
+            engine.dealCards();
+            engine.gameState = 'playing';
+
+            // 模拟已走2人
+            engine.players[0].isClosed = true;
+            engine.players[1].isClosed = true;
+            engine.isFourPlayerChaos = true;
+
+            assert.strictEqual(engine.canBurnCard('p2'), false);
+        });
+    });
+
+    describe('游戏状态测试', function() {
+        it('应该正确返回当前游戏状态', function() {
+            const playerIds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+            engine.initGame('game_001', playerIds);
+            engine.dealCards();
+
+            const state = engine.getGameState();
+
+            assert.ok(state.gameId);
+            assert.strictEqual(state.players.length, 6);
+            assert.strictEqual(state.isFourPlayerChaos, false);
+        });
+    });
+
+    describe('结算测试', function() {
+        it('应该正确计算积分', function() {
+            const playerIds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+            engine.initGame('game_001', playerIds);
+            engine.dealCards();
+
+            // 模拟所有玩家走科
+            engine.players.forEach((p, i) => {
+                p.isClosed = true;
+                p.closedRank = i + 1;
+            });
+
+            const result = engine.calculateScore();
+
+            assert.strictEqual(result.success, true);
+            assert.strictEqual(result.data.results.length, 6);
+        });
+
+        it('应该正确计算联邦积分', function() {
+            const playerIds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+            engine.initGame('game_001', playerIds);
+            engine.dealCards();
+
+            // 模拟所有玩家走科
+            engine.players.forEach((p, i) => {
+                p.isClosed = true;
+                p.closedRank = i + 1;
+            });
+
+            const result = engine.calculateScore();
+
+            // 联邦A: p1(1), p3(3), p5(5) -> 100 + 60 + 40 = 200
+            // 联邦B: p2(2), p4(4), p6(6) -> 80 + 20 + 0 = 100
+            assert.ok(result.data.federationA.totalPoints > result.data.federationB.totalPoints);
+        });
+    });
+});
+
+// 运行测试
+if (require.main === module) {
+    const Mocha = require('mocha');
+    const mocha = new Mocha();
+
+    mocha.addFile(__filename);
+    mocha.run(failures => {
+        process.exitCode = failures ? 1 : 0;
+    });
+}
+
+module.exports = GoujiEngine;

@@ -1,0 +1,156 @@
+/**
+ * 山东麻将项目 - Playwright 风格功能测试
+ * 当浏览器可用时，可使用 Playwright 运行
+ */
+
+import { test, expect } from '@playwright/test';
+
+// 测试配置
+const BASE_URL = 'http://localhost:3000';
+
+test.describe('山东麻将项目 - 功能测试套件', () => {
+    
+    test.beforeAll(async ({ request }) => {
+        // 验证服务器运行
+        const response = await request.get(`${BASE_URL}/api/health`);
+        expect(response.ok()).toBeTruthy();
+    });
+
+    test.describe('登录注册模块', () => {
+        test('登录页面加载', async ({ page }) => {
+            await page.goto(`${BASE_URL}/login.html`);
+            await expect(page).toHaveTitle(/登录/);
+            
+            // 检查关键元素
+            const loginBtn = page.locator('button:has-text("登录")');
+            await expect(loginBtn).toBeVisible();
+        });
+
+        test('注册页面加载', async ({ page }) => {
+            await page.goto(`${BASE_URL}/register.html`);
+            await expect(page).toHaveTitle(/注册/);
+            
+            // 检查关键元素
+            const registerBtn = page.locator('button:has-text("注册")');
+            await expect(registerBtn).toBeVisible();
+        });
+    });
+
+    test.describe('游戏房间模块', () => {
+        test('够级房间加载', async ({ page }) => {
+            await page.goto(`${BASE_URL}/gouji.html`);
+            await expect(page).toHaveTitle(/够级/);
+            
+            // 检查游戏元素
+            const dealBtn = page.locator('#dealBtn');
+            await expect(dealBtn).toBeVisible();
+        });
+
+        test('麻将房间加载', async ({ page }) => {
+            await page.goto(`${BASE_URL}/mahjong.html`);
+            await expect(page).toHaveTitle(/麻将/);
+        });
+
+        test('游戏首页加载', async ({ page }) => {
+            await page.goto(`${BASE_URL}/game.html`);
+            await expect(page).toHaveTitle(/山东麻将/);
+            
+            // 检查导航元素
+            const nav = page.locator('.bottom-nav');
+            await expect(nav).toBeVisible();
+        });
+    });
+
+    test.describe('业务模块加载', () => {
+        test('战绩榜页面', async ({ page }) => {
+            await page.goto(`${BASE_URL}/rankings.html`);
+            await expect(page.locator('body')).toBeVisible();
+        });
+
+        test('锦标赛页面', async ({ page }) => {
+            await page.goto(`${BASE_URL}/tournament.html`);
+            await expect(page.locator('body')).toBeVisible();
+        });
+
+        test('公会页面', async ({ page }) => {
+            await page.goto(`${BASE_URL}/guild.html`);
+            await expect(page.locator('body')).toBeVisible();
+        });
+
+        test('好友页面', async ({ page }) => {
+            await page.goto(`${BASE_URL}/friends.html`);
+            await expect(page.locator('body')).toBeVisible();
+        });
+
+        test('充值页面', async ({ page }) => {
+            await page.goto(`${BASE_URL}/recharge.html`);
+            await expect(page.locator('body')).toBeVisible();
+        });
+
+        test('VIP页面', async ({ page }) => {
+            await page.goto(`${BASE_URL}/vip.html`);
+            await expect(page.locator('body')).toBeVisible();
+        });
+
+        test('个人中心页面', async ({ page }) => {
+            await page.goto(`${BASE_URL}/profile.html`);
+            await expect(page.locator('body')).toBeVisible();
+        });
+
+        test('游戏记录页面', async ({ page }) => {
+            await page.goto(`${BASE_URL}/game-records.html`);
+            await expect(page.locator('body')).toBeVisible();
+        });
+    });
+
+    test.describe('够级游戏功能', () => {
+        test('发牌按钮功能', async ({ page }) => {
+            await page.goto(`${BASE_URL}/gouji.html`);
+            
+            // 点击发牌
+            const dealBtn = page.locator('#dealBtn');
+            await dealBtn.click();
+            
+            // 验证手牌区域有内容
+            const handArea = page.locator('#myHand');
+            await expect(handArea).toBeVisible();
+        });
+
+        test('操作按钮存在', async ({ page }) => {
+            await page.goto(`${BASE_URL}/gouji.html`);
+            
+            // 检查所有操作按钮
+            const actionBar = page.locator('.action-bar');
+            await expect(actionBar).toBeVisible();
+            
+            // 检查各种按钮
+            await expect(page.locator('#dealBtn')).toBeVisible();
+            await expect(page.locator('#playBtn')).toBeVisible();
+            await expect(page.locator('#passBtn')).toBeVisible();
+        });
+    });
+
+    test.describe('JavaScript验证', () => {
+        test('够级房间JS无错误', async ({ page }) => {
+            const errors = [];
+            page.on('pageerror', err => errors.push(err.message));
+            
+            await page.goto(`${BASE_URL}/gouji.html`);
+            await page.waitForTimeout(1000);
+            
+            expect(errors.length).toBe(0);
+        });
+
+        test('麻将房间JS无错误', async ({ page }) => {
+            const errors = [];
+            page.on('pageerror', err => errors.push(err.message));
+            
+            await page.goto(`${BASE_URL}/mahjong.html`);
+            await page.waitForTimeout(1000);
+            
+            expect(errors.length).toBe(0);
+        });
+    });
+});
+
+// 运行命令: npx playwright test

@@ -33,6 +33,7 @@
   "license": "MIT",
   "devDependencies": {
     "concurrently": "^8.2.2",
+    "favicons": "^7.2.0",
     "husky": "^8.0.3",
     "lint-staged": "^15.2.0"
   },
@@ -50,9 +51,8 @@
       "prettier --write"
     ]
   },
-  "workspaces": [
-    "frontend",
-    "backend",
-    "smart-contract"
-  ]
+  "packageManager": "pnpm@10.28.2",
+  "dependencies": {
+    "playwright": "^1.58.1"
+  }
 }

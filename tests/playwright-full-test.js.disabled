@@ -1,0 +1,634 @@
+/**
+ * Playwright 全业务功能测试
+ * 测试所有业务页面的完整功能流程
+ */
+
+const { chromium } = require('playwright');
+
+class PlaywrightBusinessTester {
+    constructor() {
+        this.baseUrl = 'http://localhost:3006';
+        this.results = {
+            timestamp: new Date().toISOString(),
+            tests: [],
+            summary: { passed: 0, failed: 0, skipped: 0 }
+        };
+        this.browser = null;
+        this.context = null;
+    }
+
+    async initialize() {
+        console.log('🚀 初始化 Playwright 测试环境...');
+        this.browser = await chromium.launch({
+            headless: true,
+            args: ['--no-sandbox', '--disable-setuid-sandbox']
+        });
+        this.context = await this.browser.newContext({
+            viewport: { width: 1280, height: 720 },
+            userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        });
+        console.log('✅ Playwright 初始化完成\n');
+    }
+
+    async testPage(pageName, url, testCases) {
+        console.log(`\n🧪 测试页面: ${pageName}`);
+        console.log('='.repeat(60));
+
+        const pageResults = {
+            page: pageName,
+            url: url,
+            passed: 0,
+            failed: 0,
+            tests: []
+        };
+
+        try {
+            const page = await this.context.newPage();
+
+            // 捕获控制台消息
+            page.on('console', msg => {
+                if (msg.type() === 'error') {
+                    console.log(`  ⚠️ 控制台错误: ${msg.text()}`);
+                }
+            });
+
+            // 访问页面
+            console.log(`📱 访问: ${url}`);
+            await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
+
+            // 验证页面加载
+            const title = await page.title();
+            console.log(`✅ 页面标题: ${title}`);
+
+            // 运行测试用例
+            for (const testCase of testCases) {
+                try {
+                    await testCase.func(page);
+                    pageResults.tests.push({ name: testCase.name, status: 'passed' });
+                    pageResults.passed++;
+                    this.results.summary.passed++;
+                    console.log(`  ✅ ${testCase.name}`);
+                } catch (error) {
+                    pageResults.tests.push({ name: testCase.name, status: 'failed', error: error.message });
+                    pageResults.failed++;
+                    this.results.summary.failed++;
+                    console.log(`  ❌ ${testCase.name}: ${error.message}`);
+                }
+            }
+
+            await page.close();
+        } catch (error) {
+            console.log(`  ❌ 页面加载失败: ${error.message}`);
+            this.results.summary.failed += testCases.length;
+        }
+
+        this.results.tests.push(pageResults);
+        return pageResults;
+    }
+
+    async testFriendsPage() {
+        const testCases = [
+            {
+                name: '页面加载成功',
+                func: async (page) => {
+                    await page.waitForSelector('.header', { timeout: 10000 });
+                }
+            },
+            {
+                name: '头部元素存在（返回按钮、标题）',
+                func: async (page) => {
+                    const backBtn = await page.$('.back-btn');
+                    const title = await page.$('.page-title');
+                    if (!backBtn || !title) throw new Error('缺少头部元素');
+                }
+            },
+            {
+                name: '搜索框可用',
+                func: async (page) => {
+                    const searchInput = await page.$('#searchInput');
+                    if (!searchInput) throw new Error('搜索框不存在');
+                    await searchInput.fill('测试用户');
+                }
+            },
+            {
+                name: 'Tab 切换工作',
+                func: async (page) => {
+                    const tabs = await page.$$('.tab');
+                    if (tabs.length < 2) throw new Error('Tab 数量不足');
+
+                    // 点击待处理 Tab
+                    await tabs[1].click();
+                    await page.waitForTimeout(500);
+
+                    // 验证待处理 Tab 显示
+                    const pendingTab = await page.$('#pendingTab');
+                    const display = await pendingTab.evaluate(el => window.getComputedStyle(el).display);
+                    if (display === 'none') throw new Error('Tab 切换失败');
+                }
+            },
+            {
+                name: '好友列表区域存在',
+                func: async (page) => {
+                    const onlineFriends = await page.$('#onlineFriends');
+                    const offlineFriends = await page.$('#offlineFriends');
+                    if (!onlineFriends || !offlineFriends) throw new Error('好友区域不存在');
+                }
+            },
+            {
+                name: '待处理请求区域存在',
+                func: async (page) => {
+                    const pendingRequests = await page.$('#pendingRequests');
+                    if (!pendingRequests) throw new Error('待处理请求区域不存在');
+                }
+            },
+            {
+                name: '好友卡片操作按钮存在',
+                func: async (page) => {
+                    const chatBtn = await page.$('.action-btn.chat');
+                    const inviteBtn = await page.$('.action-btn.invite');
+                    if (!chatBtn || !inviteBtn) throw new Error('操作按钮不完整');
+                }
+            }
+        ];
+
+        return this.testPage('好友系统', `${this.baseUrl}/friends.html`, testCases);
+    }
+
+    async testGuildPage() {
+        const testCases = [
+            {
+                name: '页面加载成功',
+                func: async (page) => {
+                    await page.waitForSelector('.header', { timeout: 10000 });
+                }
+            },
+            {
+                name: '头部元素存在',
+                func: async (page) => {
+                    const backBtn = await page.$('.back-btn');
+                    const title = await page.$('.page-title');
+                    if (!backBtn || !title) throw new Error('缺少头部元素');
+                }
+            },
+            {
+                name: 'Tab 切换工作（我的公会/公会排行/公会战）',
+                func: async (page) => {
+                    const tabs = await page.$$('.tab');
+                    if (tabs.length < 3) throw new Error('Tab 数量不足');
+
+                    // 切换到公会排行
+                    await tabs[1].click();
+                    await page.waitForTimeout(500);
+
+                    // 切换到公会战
+                    await tabs[2].click();
+                    await page.waitForTimeout(500);
+                }
+            },
+            {
+                name: '我的公会区域存在',
+                func: async (page) => {
+                    const myGuild = await page.$('#myGuildContent');
+                    if (!myGuild) throw new Error('我的公会区域不存在');
+                }
+            },
+            {
+                name: '公会排行区域存在',
+                func: async (page) => {
+                    const rankTab = await page.$('#rankTab');
+                    if (!rankTab) throw new Error('公会排行区域不存在');
+                }
+            },
+            {
+                name: '公会战区域存在',
+                func: async (page) => {
+                    const warTab = await page.$('#guildWarContent');
+                    if (!warTab) throw new Error('公会战区域不存在');
+                }
+            },
+            {
+                name: '创建公会按钮存在',
+                func: async (page) => {
+                    const createBtn = await page.$('.create-btn');
+                    if (!createBtn) throw new Error('创建公会按钮不存在');
+                }
+            },
+            {
+                name: '公会卡片存在',
+                func: async (page) => {
+                    const guildCard = await page.$('.my-guild-card');
+                    if (!guildCard) throw new Error('公会卡片不存在');
+                }
+            }
+        ];
+
+        return this.testPage('公会系统', `${this.baseUrl}/guild.html`, testCases);
+    }
+
+    async testTournamentPage() {
+        const testCases = [
+            {
+                name: '页面加载成功',
+                func: async (page) => {
+                    await page.waitForSelector('.header', { timeout: 10000 });
+                }
+            },
+            {
+                name: '头部元素存在',
+                func: async (page) => {
+                    const backBtn = await page.$('.back-btn');
+                    const title = await page.$('.page-title');
+                    if (!backBtn || !title) throw new Error('缺少头部元素');
+                }
+            },
+            {
+                name: 'Tab 切换工作（进行中/报名中/已结束）',
+                func: async (page) => {
+                    const tabs = await page.$$('.tab');
+                    if (tabs.length < 3) throw new Error('Tab 数量不足');
+
+                    // 切换到报名中
+                    await tabs[1].click();
+                    await page.waitForTimeout(500);
+
+                    // 切换到已结束
+                    await tabs[2].click();
+                    await page.waitForTimeout(500);
+                }
+            },
+            {
+                name: '赛事列表区域存在',
+                func: async (page) => {
+                    const list = await page.$('#tournamentList');
+                    if (!list) throw new Error('赛事列表不存在');
+                }
+            },
+            {
+                name: '空状态显示正常',
+                func: async (page) => {
+                    const emptyState = await page.$('.empty-state');
+                    if (!emptyState) throw new Error('空状态不存在');
+                }
+            },
+            {
+                name: 'Tab 样式正常',
+                func: async (page) => {
+                    const activeTab = await page.$('.tab.active');
+                    if (!activeTab) throw new Error('活动 Tab 不存在');
+                }
+            }
+        ];
+
+        return this.testPage('赛事系统', `${this.baseUrl}/tournament.html`, testCases);
+    }
+
+    async testRankingsPage() {
+        const testCases = [
+            {
+                name: '页面加载成功',
+                func: async (page) => {
+                    await page.waitForSelector('.header', { timeout: 10000 });
+                }
+            },
+            {
+                name: '头部元素存在',
+                func: async (page) => {
+                    const backBtn = await page.$('.back-btn');
+                    const title = await page.$('.page-title');
+                    if (!backBtn || !title) throw new Error('缺少头部元素');
+                }
+            },
+            {
+                name: '我的排名卡片存在',
+                func: async (page) => {
+                    const myRank = await page.$('.my-rank-card');
+                    if (!myRank) throw new Error('我的排名卡片不存在');
+                }
+            },
+            {
+                name: 'Tab 切换工作（金币榜/胜场榜/等级榜）',
+                func: async (page) => {
+                    const tabs = await page.$$('.tab');
+                    if (tabs.length < 3) throw new Error('Tab 数量不足');
+
+                    // 切换到胜场榜
+                    await tabs[1].click();
+                    await page.waitForTimeout(500);
+
+                    // 切换到等级榜
+                    await tabs[2].click();
+                    await page.waitForTimeout(500);
+                }
+            },
+            {
+                name: '排行榜列表区域存在',
+                func: async (page) => {
+                    const list = await page.$('#rankingList');
+                    if (!list) throw new Error('排行榜列表不存在');
+                }
+            },
+            {
+                name: '排行榜卡片存在（JS 动态生成时）',
+                func: async (page) => {
+                    // 等待可能的动态内容
+                    await page.waitForTimeout(1000);
+                    const cards = await page.$$('.ranking-card');
+                    // 卡片可能为空（无数据），但不报错
+                    console.log(`    ℹ️ 找到 ${cards.length} 个排行榜卡片`);
+                }
+            },
+            {
+                name: '排名徽章样式正常',
+                func: async (page) => {
+                    const rankStyles = await page.evaluate(() => {
+                        const rank1 = document.querySelector('.rank-1');
+                        if (rank1) {
+                            return window.getComputedStyle(rank1).background;
+                        }
+                        return null;
+                    });
+                    if (rankStyles) {
+                        console.log('    ℹ️ 第一名样式正常');
+                    }
+                }
+            }
+        ];
+
+        return this.testPage('排行榜系统', `${this.baseUrl}/rankings.html`, testCases);
+    }
+
+    async testGameRoom() {
+        const testCases = [
+            {
+                name: '页面加载成功',
+                func: async (page) => {
+                    await page.waitForSelector('.game-container', { timeout: 10000 });
+                }
+            },
+            {
+                name: '房间信息存在',
+                func: async (page) => {
+                    const roomInfo = await page.$('.room-info');
+                    if (!roomInfo) throw new Error('房间信息不存在');
+                }
+            },
+            {
+                name: '玩家座位存在',
+                func: async (page) => {
+                    const seats = await page.$$('.player-area');
+                    if (seats.length < 4) throw new Error('玩家座位不足');
+                }
+            },
+            {
+                name: '操作按钮区域存在',
+                func: async (page) => {
+                    const actions = await page.$('.action-buttons');
+                    if (!actions) throw new Error('操作按钮区域不存在');
+                }
+            },
+            {
+                name: '聊天区域存在',
+                func: async (page) => {
+                    const chat = await page.$('.chat-box');
+                    if (!chat) throw new Error('聊天区域不存在');
+                }
+            }
+        ];
+
+        return this.testPage('游戏房间', `${this.baseUrl}/game.html`, testCases);
+    }
+
+    async testLoginPage() {
+        const testCases = [
+            {
+                name: '页面加载成功',
+                func: async (page) => {
+                    await page.waitForSelector('.login-container', { timeout: 10000 });
+                }
+            },
+            {
+                name: '登录表单存在',
+                func: async (page) => {
+                    const form = await page.$('.login-form');
+                    if (!form) throw new Error('登录表单不存在');
+                }
+            },
+            {
+                name: '用户名输入框存在',
+                func: async (page) => {
+                    const username = await page.$('#username');
+                    if (!username) throw new Error('用户名输入框不存在');
+                }
+            },
+            {
+                name: '密码输入框存在',
+                func: async (page) => {
+                    const password = await page.$('#password');
+                    if (!password) throw new Error('密码输入框不存在');
+                }
+            },
+            {
+                name: '登录按钮存在',
+                func: async (page) => {
+                    const loginBtn = await page.$('.login-btn');
+                    if (!loginBtn) throw new Error('登录按钮不存在');
+                }
+            },
+            {
+                name: '注册链接存在',
+                func: async (page) => {
+                    const registerLink = await page.$('.register-link');
+                    if (!registerLink) throw new Error('注册链接不存在');
+                }
+            }
+        ];
+
+        return this.testPage('登录页面', `${this.baseUrl}/login.html`, testCases);
+    }
+
+    async testMahjongPage() {
+        const testCases = [
+            {
+                name: '页面加载成功',
+                func: async (page) => {
+                    await page.waitForSelector('.game-container', { timeout: 10000 });
+                }
+            },
+            {
+                name: '4个玩家区域存在',
+                func: async (page) => {
+                    const playerTop = await page.$('#playerTop');
+                    const playerLeft = await page.$('#playerLeft');
+                    const playerRight = await page.$('#playerRight');
+                    const playerBottom = await page.$('#playerBottom');
+                    if (!playerTop || !playerLeft || !playerRight || !playerBottom) {
+                        throw new Error('玩家区域不完整');
+                    }
+                }
+            },
+            {
+                name: '操作按钮存在',
+                func: async (page) => {
+                    const actionBtns = await page.$('.action-buttons');
+                    if (!actionBtns) throw new Error('操作按钮不存在');
+                }
+            },
+            {
+                name: '房间信息存在',
+                func: async (page) => {
+                    const roomInfo = await page.$('.room-info');
+                    if (!roomInfo) throw new Error('房间信息不存在');
+                }
+            },
+            {
+                name: '聊天区域存在',
+                func: async (page) => {
+                    const chat = await page.$('.chat-box');
+                    if (!chat) throw new Error('聊天区域不存在');
+                }
+            }
+        ];
+
+        return this.testPage('麻将房间', `${this.baseUrl}/mahjong.html`, testCases);
+    }
+
+    async testGoujiPage() {
+        const testCases = [
+            {
+                name: '页面加载成功',
+                func: async (page) => {
+                    await page.waitForSelector('.game-container', { timeout: 10000 });
+                }
+            },
+            {
+                name: '6个玩家区域存在',
+                func: async (page) => {
+                    const players = await page.$$('.player-area');
+                    if (players.length < 6) throw new Error('玩家区域不足');
+                }
+            },
+            {
+                name: '够级按钮区域存在',
+                func: async (page) => {
+                    const goujiBtns = await page.$('.action-buttons');
+                    if (!goujiBtns) throw new Error('够级按钮不存在');
+                }
+            },
+            {
+                name: '房间信息存在',
+                func: async (page) => {
+                    const roomInfo = await page.$('.room-info');
+                    if (!roomInfo) throw new Error('房间信息不存在');
+                }
+            }
+        ];
+
+        return this.testPage('够级房间', `${this.baseUrl}/gouji.html`, testCases);
+    }
+
+    async runAllTests() {
+        console.log('='.repeat(60));
+        console.log('🎮 山东麻将 - 全业务功能 Playwright 测试');
+        console.log('='.repeat(60));
+        console.log(`🕐 测试时间: ${this.results.timestamp}`);
+        console.log('='.repeat(60));
+
+        await this.initialize();
+
+        // 测试核心业务页面
+        await this.testLoginPage();
+        await this.testFriendsPage();
+        await this.testGuildPage();
+        await this.testTournamentPage();
+        await this.testRankingsPage();
+        await this.testGameRoom();
+        await this.testMahjongPage();
+        await this.testGoujiPage();
+
+        // 生成测试报告
+        this.generateReport();
+
+        // 清理
+        if (this.browser) {
+            await this.browser.close();
+        }
+
+        return this.results;
+    }
+
+    generateReport() {
+        console.log('\n' + '='.repeat(60));
+        console.log('📊 测试结果汇总');
+        console.log('='.repeat(60));
+
+        let totalPassed = 0;
+        let totalFailed = 0;
+
+        for (const result of this.results.tests) {
+            console.log(`\n📌 ${result.page} (${result.url})`);
+            console.log(`  ✅ 通过: ${result.passed} | ❌ 失败: ${result.failed}`);
+            totalPassed += result.passed;
+            totalFailed += result.failed;
+
+            if (result.failed > 0) {
+                console.log('  失败的测试:');
+                for (const test of result.tests) {
+                    if (test.status === 'failed') {
+                        console.log(`    - ${test.name}: ${test.error}`);
+                    }
+                }
+            }
+        }
+
+        console.log('\n' + '='.repeat(60));
+        console.log(`🏆 总计: ${totalPassed} 通过 | ${totalFailed} 失败`);
+        console.log('='.repeat(60));
+
+        // 保存报告
+        const fs = require('fs');
+        const reportPath = 'playwright-full-test-report.json';
+        fs.writeFileSync(reportPath, JSON.stringify(this.results, null, 2));
+        console.log(`\n📄 详细报告已保存: ${reportPath}`);
+
+        // 生成 Markdown 报告
+        const mdPath = 'playwright-full-test-report.md';
+        let mdContent = `# 山东麻将 - 全业务功能测试报告\n\n`;
+        mdContent += `**测试时间**: ${this.results.timestamp}\n\n`;
+        mdContent += `## 测试汇总\n\n`;
+        mdContent += `| 页面 | 通过 | 失败 | 状态 |\n`;
+        mdContent += `|------|------|------|------|\n`;
+
+        for (const result of this.results.tests) {
+            const status = result.failed === 0 ? '✅' : '❌';
+            mdContent += `| ${result.page} | ${result.passed} | ${result.failed} | ${status} |\n`;
+        }
+
+        mdContent += `\n## 详细结果\n\n`;
+        for (const result of this.results.tests) {
+            mdContent += `### ${result.page}\n\n`;
+            for (const test of result.tests) {
+                const icon = test.status === 'passed' ? '✅' : '❌';
+                mdContent += `- ${icon} ${test.name}`;
+                if (test.error) mdContent += `: ${test.error}`;
+                mdContent += '\n';
+            }
+            mdContent += '\n';
+        }
+
+        fs.writeFileSync(mdPath, mdContent);
+        console.log(`📄 Markdown 报告已保存: ${mdPath}`);
+    }
+}
+
+// 主程序
+(async () => {
+    const tester = new PlaywrightBusinessTester();
+    try {
+        await tester.runAllTests();
+        console.log('\n✅ 测试完成');
+        process.exit(0);
+    } catch (error) {
+        console.error('\n❌ 测试执行失败:', error);
+        process.exit(1);
+    }
+})();

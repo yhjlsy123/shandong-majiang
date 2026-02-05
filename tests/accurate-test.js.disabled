@@ -1,0 +1,104 @@
+const http = require('http');
+
+const pages = [
+    { name: '登录页面', path: '/login.html' },
+    { name: '注册页面', path: '/register.html' },
+    { name: '游戏大厅', path: '/game.html' },
+    { name: '麻将房间', path: '/mahjong.html' },
+    { name: '够级房间', path: '/gouji.html' }
+];
+
+async function fetchPage(path) {
+    return new Promise((resolve, reject) => {
+        http.get('http://localhost:3000' + path, (res) => {
+            let data = '';
+            res.on('data', chunk => data += chunk);
+            res.on('end', () => resolve({ path, content: data }));
+        }).on('error', reject);
+    });
+}
+
+async function runTest() {
+    console.log('🎮 山东麻将 - 完整功能准确性测试\n');
+    console.log('='.repeat(70));
+
+    const results = [];
+
+    for (const page of pages) {
+        console.log(`\n📄 ${page.name} (${page.path})`);
+        console.log('-'.repeat(50));
+
+        try {
+            const result = await fetchPage(page.path);
+            const c = result.content;
+            const checks = [];
+
+            // 基础检查
+            if (c.length > 1000) checks.push(['✅ 文件大小正常', true]);
+            else checks.push(['❌ 文件过小', false]);
+
+            // 问题检查
+            const eventTarget = c.includes('event.target');
+            const asAny = c.includes('as any');
+            const emptyCatch = c.match(/catch\s*\([^)]*\)\s*\{\s*\}/g);
+            const domReady = c.includes('DOMContentLoaded');
+
+            checks.push([eventTarget ? '⚠️  包含event.target' : '✅ 无event.target', !eventTarget]);
+            checks.push([asAny ? '⚠️  包含as any' : '✅ 无as any', !asAny]);
+            checks.push([emptyCatch ? '⚠️  包含空catch块' : '✅ 无空catch块', !emptyCatch]);
+            checks.push([domReady ? '✅ 有DOMContentLoaded' : '⚠️  无DOMContentLoaded', domReady]);
+
+            // 页面特定检查
+            if (page.path === '/login.html') {
+                checks.push([c.includes('id="loginForm"') ? '✅ 登录表单' : '❌ 缺少登录表单', c.includes('id="loginForm"')]);
+                checks.push([c.includes('id="account"') ? '✅ 账号输入框' : '❌ 缺少账号框', c.includes('id="account"')]);
+                checks.push([c.includes('id="password"') ? '✅ 密码输入框' : '❌ 缺少密码框', c.includes('id="password"')]);
+            }
+
+            if (page.path === '/register.html') {
+                checks.push([c.includes('id="registerForm"') ? '✅ 注册表单' : '❌ 缺少注册表单', c.includes('id="registerForm"')]);
+                checks.push([c.includes('id="confirmPassword"') ? '✅ 确认密码框' : '❌ 缺少确认密码', c.includes('id="confirmPassword"')]);
+            }
+
+            if (page.path === '/game.html') {
+                checks.push([c.includes('mahjong') ? '✅ 麻将入口' : '❌ 缺少麻将', c.includes('mahjong')]);
+                checks.push([c.includes('gouji') ? '✅ 够级入口' : '❌ 缺少够级', c.includes('gouji')]);
+                checks.push([c.includes('room') ? '✅ 房间功能' : '❌ 缺少房间', c.includes('room')]);
+            }
+
+            if (page.path === '/mahjong.html') {
+                checks.push([c.includes('player-area') ? '✅ 玩家区域' : '❌ 缺少玩家', c.includes('player-area')]);
+                checks.push([c.includes('action-bar') ? '✅ 操作栏' : '❌ 缺少操作', c.includes('action-bar')]);
+                checks.push([c.includes('drawBtn') ? '✅ 摸牌按钮' : '❌ 缺少摸牌', c.includes('drawBtn')]);
+                checks.push([c.includes('playBtn') ? '✅ 出牌按钮' : '❌ 缺少出牌', c.includes('playBtn')]);
+                checks.push([c.includes('table-container') ? '✅ 牌桌容器' : '❌ 缺少牌桌', c.includes('table-container')]);
+            }
+
+            if (page.path === '/gouji.html') {
+                checks.push([c.includes('player-seat') ? '✅ 玩家座位' : '❌ 缺少玩家', c.includes('player-seat')]);
+                checks.push([c.includes('chat-component') ? '✅ 聊天组件' : '❌ 缺少聊天', c.includes('chat-component')]);
+                checks.push([c.includes('@keyframes dealCard') ? '✅ 发牌动画' : '❌ 缺少动画', c.includes('@keyframes dealCard')]);
+                checks.push([c.includes('@keyframes winPulse') ? '✅ 获胜动画' : '❌ 缺少动画', c.includes('@keyframes winPulse')]);
+                checks.push([c.includes('GoujiGame') ? '✅ 游戏类' : '❌ 缺少游戏', c.includes('GoujiGame')]);
+            }
+
+            // 输出结果
+            let pass = 0, fail = 0;
+            checks.forEach(([msg, ok]) => {
+                console.log(`  ${msg}`);
+                if (ok) pass++; else fail++;
+            });
+            console.log(`\n  📊 通过: ${pass}/${checks.length}`);
+
+        } catch (error) {
+            console.log(`  ❌ 请求失败: ${error.message}`);
+        }
+    }
+
+    console.log('\n' + '='.repeat(70));
+    console.log('\n📋 测试完成！请在浏览器中访问:');
+    console.log('   http://localhost:3000/login.html');
+    console.log('\n按 F12 打开开发者工具查看控制台错误。');
+}
+
+runTest();

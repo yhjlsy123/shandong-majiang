@@ -1,0 +1,150 @@
+const http = require('http');
+
+const PAGES = [
+    { name: 'login.html', critical: true },
+    { name: 'register.html', critical: true },
+    { name: 'game.html', critical: true },
+    { name: 'gouji.html', critical: true },
+    { name: 'vip.html', critical: false },
+    { name: 'recharge.html', critical: false },
+    { name: 'profile.html', critical: false },
+    { name: 'mahjong.html', critical: false },
+    { name: 'game-records.html', critical: false },
+    { name: 'order-history.html', critical: false }
+];
+
+function testPage(page) {
+    return new Promise((resolve) => {
+        const startTime = Date.now();
+        const req = http.get(`http://localhost:3005/${page.name}?t=${Date.now()}`, (res) => {
+            let data = '';
+            res.on('data', chunk => data += chunk);
+            res.on('end', () => {
+                const loadTime = Date.now() - startTime;
+                const size = data.length;
+                const hasContent = size > 100;
+                const hasHtmlTags = data.includes('<html') && data.includes('</html>');
+                const hasDoctype = data.includes('<!DOCTYPE');
+
+                // 检查常见JavaScript错误关键词
+                const pageName = page.name;
+                const jsErrors = [];
+                if (hasContent) {
+                    if (data.includes('undefined is not a function')) jsErrors.push('undefined function');
+                    if (data.includes('null is not an object')) jsErrors.push('null reference');
+                    if (data.includes('SyntaxError')) jsErrors.push('syntax error');
+                    if (data.includes('TypeError')) jsErrors.push('type error');
+
+                    // 检查页面特定元素
+                    const elements = {};
+                    if (pageName.includes('login')) {
+                        elements.hasForm = data.includes('loginForm') || data.includes('login-form');
+                        elements.hasSubmit = data.includes('loginBtn') || data.includes('submit');
+                    }
+                    if (pageName.includes('game')) {
+                        elements.hasNav = data.includes('navigation') || data.includes('game-container');
+                    }
+
+                    resolve({
+                        name: pageName,
+                        status: res.statusCode,
+                        loadTime,
+                        size,
+                        hasContent,
+                        hasHtmlTags,
+                        hasDoctype,
+                        jsErrors,
+                        elements,
+                        critical: page.critical
+                    });
+                } else {
+                    resolve({
+                        name: pageName,
+                        status: res.statusCode,
+                        loadTime,
+                        size,
+                        hasContent: false,
+                        jsErrors: [],
+                        critical: page.critical
+                    });
+                }
+            });
+        });
+
+        req.on('error', (err) => {
+            resolve({
+                name: page.name,
+                status: 0,
+                error: err.message,
+                critical: page.critical
+            });
+        });
+
+        req.setTimeout(5000, () => {
+            req.destroy();
+            resolve({
+                name: page.name,
+                status: 0,
+                error: 'timeout',
+                critical: page.critical
+            });
+        });
+    });
+}
+
+async function runTests() {
+    console.log('🧪 山东麻将页面测试\n');
+    console.log('='.repeat(60));
+
+    const results = [];
+    for (const page of PAGES) {
+        process.stdout.write(`Testing ${page.name}... `);
+        const result = await testPage(page.name);
+        results.push(result);
+
+        if (result.status === 200 && result.hasContent) {
+            console.log(`✅ HTTP ${result.status} (${result.loadTime}ms, ${result.size}B)`);
+        } else if (result.error) {
+            console.log(`❌ ERROR: ${result.error}`);
+        } else {
+            console.log(`⚠️  HTTP ${result.status}`);
+        }
+    }
+
+    console.log('\n' + '='.repeat(60));
+    console.log('📊 测试结果汇总\n');
+
+    const passed = results.filter(r => r.status === 200 && r.hasContent);
+    const failed = results.filter(r => r.status !== 200 || !r.hasContent);
+    const criticalFailed = failed.filter(r => r.critical);
+
+    console.log(`✅ 通过: ${passed.length}/${results.length}`);
+    console.log(`❌ 失败: ${failed.length}/${results.length}`);
+
+    if (criticalFailed.length > 0) {
+        console.log('\n🔴 关键页面失败:');
+        criticalFailed.forEach(r => console.log(`  - ${r.name}: ${r.error || 'HTTP ' + r.status}`));
+    }
+
+    if (failed.length > 0 && criticalFailed.length === 0) {
+        console.log('\n🟡 非关键页面失败:');
+        failed.forEach(r => console.log(`  - ${r.name}: ${r.error || 'HTTP ' + r.status}`));
+    }
+
+    console.log('\n📋 详细结果:');
+    passed.forEach(r => {
+        const jsInfo = r.jsErrors.length > 0 ? ` [⚠️ JS errors: ${r.jsErrors.join(', ')}]` : '';
+        console.log(`  ✅ ${r.name}: 加载时间 ${r.loadTime}ms${jsInfo}`);
+    });
+
+    return criticalFailed.length === 0;
+}
+
+runTests().then(success => {
+    console.log('\n' + '='.repeat(60));
+    console.log(success ? '🎉 所有关键页面测试通过!' : '💥 需要修复问题');
+    process.exit(success ? 0 : 1);
+}).catch(err => {
+    console.error('测试失败:', err);
+    process.exit(1);
+});

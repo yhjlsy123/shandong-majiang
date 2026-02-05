@@ -152,8 +152,13 @@ export class WinChecker {
     return wins;
   }
 
-  // 七对子检测
+   // 七对子检测
   private static checkQidui(cards: Card[]): {cards: Card[], type: WinType, fan: number} | null {
+    // 必须有14张牌才能胡七对（起手13张，摸牌后14张）
+    if (cards.length !== 14) {
+      return null;
+    }
+    
     const cardGroups = this.groupCardsByRank(cards);
     let pairCount = 0;
     
@@ -179,11 +184,117 @@ export class WinChecker {
     return null;
   }
 
-  // 普通胡牌检测
+   // 普通胡牌检测
   private static checkNormalWins(cards: Card[]): Array<{cards: Card[], type: WinType, fan: number}> {
-    // 这里实现具体的胡牌检测逻辑
-    // 包括顺子、刻子、将牌的组合
-    return [];
+    const wins: Array<{cards: Card[], type: WinType, fan: number}> = [];
+    
+    // 必须有14张牌才能胡牌（起手13张，摸牌后14张）
+    if (cards.length !== 14) {
+      return wins;
+    }
+    
+    // 检查基本牌型（刻子+顺子+将牌）
+    // 这里实现标准的麻将胡牌算法
+    // 14张牌 = 4组刻子/顺子 + 1对将牌
+    
+    // 尝试以每张牌作为将牌进行检测
+    for (let i = 0; i < cards.length; i++) {
+      const remaining = cards.filter((_, index) => index !== i);
+      if (this.canFormMelds(remaining)) {
+        // 找到有效的胡牌组合
+        wins.push({
+          cards,
+          type: WinType.PINGHU,
+          fan: 1 // 平胡1番
+        });
+        break; // 找到一个即可
+      }
+    }
+    
+    return wins;
+  }
+  
+  // 检测能否组成顺子或刻子
+  private static canFormMelds(cards: Card[]): boolean {
+    if (cards.length === 0) return true;
+    
+    // 提取所有点数（去除花色差异）
+    const ranks = cards.map(c => c.rank).sort((a, b) => a - b);
+    const countByRank: Record<number, number> = {};
+    
+    for (const rank of ranks) {
+      countByRank[rank] = (countByRank[rank] || 0) + 1;
+    }
+    
+    // 优先处理刻子（3张相同）
+    for (const rank of Object.keys(countByRank).map(Number)) {
+      while ((countByRank[rank] || 0) >= 3) {
+        countByRank[rank] -= 3;
+      }
+    }
+    
+    // 处理顺子（3张连续的牌）
+    const sortedRanks = Object.keys(countByRank)
+      .map(Number)
+      .filter(rank => (countByRank[rank] || 0) > 0)
+      .sort((a, b) => a - b);
+    
+    for (const rank of sortedRanks) {
+      while ((countByRank[rank] || 0) > 0) {
+        // 尝试组成顺子
+        if ((countByRank[rank + 1] || 0) > 0 && (countByRank[rank + 2] || 0) > 0) {
+          countByRank[rank]--;
+          countByRank[rank + 1]--;
+          countByRank[rank + 2]--;
+        } else {
+          // 无法组成顺子
+          return false;
+        }
+      }
+    }
+    
+    return true;
+  }
+  
+  // 检测清一色
+  private static isQingyise(cards: Card[]): boolean {
+    if (cards.length === 0) return false;
+    const firstSuit = cards[0].suit;
+    return cards.every(card => card.suit === firstSuit);
+  }
+  
+  // 检测十三幺
+  private static isShisanyao(cards: Card[]): boolean {
+    const yaoRanks = [1, 9];
+    const yaoCards: Set<string> = new Set();
+    
+    for (const card of cards) {
+      if (card.suit === 'feng') {
+        yaoCards.add(`${card.suit}_${card.rank}`);
+      } else if (yaoRanks.includes(card.rank)) {
+        yaoCards.add(`${card.suit}_${card.rank}`);
+      }
+    }
+    
+    return yaoCards.size >= 14;
+  }
+  
+  // 检测字一色
+  private static isZimose(cards: Card[]): boolean {
+    if (cards.length === 0) return false;
+    return cards.every(card => card.suit === 'feng');
+  }
+  
+  // 计算七对子番数
+  private static calculateQiduiFan(cards: Card[]): number {
+    let fan = 4;
+    const groups = this.groupCardsByRank(cards);
+    for (const group of groups) {
+      if (group.length === 4) {
+        fan += 2;
+      }
+    }
+    return fan;
   }
 }
 ```

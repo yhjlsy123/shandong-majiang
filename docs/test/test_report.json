@@ -1,0 +1,220 @@
+{
+  "startTime": "2026-02-04T15:20:59.481Z",
+  "tests": [
+    {
+      "name": "API 服务器连接",
+      "passed": true,
+      "details": "状态码: 200",
+      "time": "23:20:59"
+    },
+    {
+      "name": "用户注册",
+      "passed": true,
+      "details": "{\"success\":true,\"data\":{\"token\":\"mock_1770218459583\",\"user\":{\"id\":\"user_001\",\"username\":\"测试玩家\",\"avat",
+      "time": "23:20:59"
+    },
+    {
+      "name": "用户登录",
+      "passed": true,
+      "details": "Token: mock_1770218459586...",
+      "time": "23:20:59"
+    },
+    {
+      "name": "获取房间列表",
+      "passed": true,
+      "details": "找到 0 个房间",
+      "time": "23:20:59"
+    },
+    {
+      "name": "获取用户信息",
+      "passed": true,
+      "details": "",
+      "time": "23:20:59"
+    },
+    {
+      "name": "获取游戏记录",
+      "passed": true,
+      "details": "找到 0 条记录",
+      "time": "23:20:59"
+    },
+    {
+      "name": "获取 VIP 套餐",
+      "passed": true,
+      "details": "找到 0 个套餐",
+      "time": "23:20:59"
+    },
+    {
+      "name": "获取金币套餐",
+      "passed": true,
+      "details": "找到 0 个套餐",
+      "time": "23:20:59"
+    },
+    {
+      "name": "页面 /login.html",
+      "passed": true,
+      "details": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n    <me",
+      "time": "23:20:59"
+    },
+    {
+      "name": "页面 /register.html",
+      "passed": true,
+      "details": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n    <me",
+      "time": "23:20:59"
+    },
+    {
+      "name": "页面 /game.html",
+      "passed": true,
+      "details": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n    <me",
+      "time": "23:20:59"
+    },
+    {
+      "name": "页面 /mahjong.html",
+      "passed": true,
+      "details": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n    <me",
+      "time": "23:20:59"
+    },
+    {
+      "name": "页面 /gouji.html",
+      "passed": true,
+      "details": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n    <me",
+      "time": "23:20:59"
+    },
+    {
+      "name": "页面 /profile.html",
+      "passed": true,
+      "details": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n    <me",
+      "time": "23:20:59"
+    },
+    {
+      "name": "页面 /game-records.html",
+      "passed": true,
+      "details": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n    <me",
+      "time": "23:20:59"
+    },
+    {
+      "name": "页面 /recharge.html",
+      "passed": true,
+      "details": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n    <me",
+      "time": "23:20:59"
+    },
+    {
+      "name": "页面 /vip.html",
+      "passed": true,
+      "details": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n    <me",
+      "time": "23:20:59"
+    }
+  ],
+  "errors": [],
+  "apiCalls": [
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/register",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/rooms",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/user/profile",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/user/gameRecords",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/payment/vip-plans",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/payment/coin-packages",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/login.html",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/register.html",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/game.html",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/mahjong.html",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/gouji.html",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/profile.html",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/game-records.html",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/recharge.html",
+      "status": 200,
+      "success": true
+    },
+    {
+      "method": "GET",
+      "path": "/vip.html",
+      "status": 200,
+      "success": true
+    }
+  ],
+  "endTime": "2026-02-04T15:20:59.624Z",
+  "duration": 143,
+  "summary": {
+    "total": 17,
+    "passed": 17,
+    "failed": 0,
+    "passRate": "100.0%"
+  }
+}

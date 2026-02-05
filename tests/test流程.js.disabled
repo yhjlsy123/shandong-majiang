@@ -1,0 +1,335 @@
+/**
+ * 山东麻将项目 - 自动化测试脚本
+ * 测试页面链接、跳转和基本功能
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+const HTML_DIR = __dirname;
+const pages = [
+    'login.html',
+    'register.html', 
+    'game.html',
+    'mahjong.html',
+    'gouji.html',
+    'game-room.html',
+    'game-records.html',
+    'profile.html',
+    'recharge.html',
+    'vip.html'
+];
+
+let testResults = {
+    passed: 0,
+    failed: 0,
+    errors: []
+};
+
+// 测试1: 检查页面文件存在
+function testPageExists() {
+    console.log('\n📁 测试1: 检查页面文件存在\n');
+    
+    pages.forEach(page => {
+        const filePath = path.join(HTML_DIR, page);
+        if (fs.existsSync(filePath)) {
+            const stats = fs.statSync(filePath);
+            console.log(`  ✅ ${page} (${(stats.size / 1024).toFixed(1)} KB)`);
+            testResults.passed++;
+        } else {
+            console.log(`  ❌ ${page} - 文件不存在!`);
+            testResults.failed++;
+            testResults.errors.push(`Missing file: ${page}`);
+        }
+    });
+}
+
+// 测试2: 检查页面基本结构
+function testPageStructure() {
+    console.log('\n📝 测试2: 检查页面基本结构\n');
+    
+    pages.forEach(page => {
+        const filePath = path.join(HTML_DIR, page);
+        if (!fs.existsSync(filePath)) return;
+        
+        const content = fs.readFileSync(filePath, 'utf8');
+        let issues = [];
+        
+        // 检查DOCTYPE
+        if (!content.includes('<!DOCTYPE html>')) {
+            issues.push('缺少DOCTYPE');
+        }
+        
+        // 检查html标签
+        if (!content.includes('<html')) {
+            issues.push('缺少html标签');
+        }
+        
+        // 检查head标签
+        if (!content.includes('<head>')) {
+            issues.push('缺少head标签');
+        }
+        
+        // 检查body标签
+        if (!content.includes('<body>')) {
+            issues.push('缺少body标签');
+        }
+        
+        // 检查charset
+        if (!content.includes('charset=')) {
+            issues.push('缺少字符编码声明');
+        }
+        
+        // 检查viewport
+        if (!content.includes('viewport')) {
+            issues.push('缺少viewport设置');
+        }
+        
+        if (issues.length === 0) {
+            console.log(`  ✅ ${page} - 结构完整`);
+            testResults.passed++;
+        } else {
+            console.log(`  ⚠️  ${page}: ${issues.join(', ')}`);
+            testResults.failed++;
+        }
+    });
+}
+
+// 测试3: 检查跨页面链接
+function testPageLinks() {
+    console.log('\n🔗 测试3: 检查跨页面链接\n');
+    
+    // 定义页面间期望的链接
+    const linkPatterns = {
+        'login.html': ['register', 'game.html'],
+        'register.html': ['login', 'game.html'],
+        'game.html': ['login', 'mahjong', 'gouji'],
+        'mahjong.html': ['game.html', 'login'],
+        'gouji.html': ['game.html', 'login']
+    };
+    
+    Object.entries(linkPatterns).forEach(([page, targets]) => {
+        const filePath = path.join(HTML_DIR, page);
+        if (!fs.existsSync(filePath)) return;
+        
+        const content = fs.readFileSync(filePath, 'utf8');
+        let missingLinks = [];
+        
+        targets.forEach(target => {
+            if (!content.includes(target + '.html') && 
+                !content.includes(`href="${target}`) &&
+                !content.includes(`onclick="${target}`)) {
+                missingLinks.push(target);
+            }
+        });
+        
+        if (missingLinks.length === 0) {
+            console.log(`  ✅ ${page} - 链接完整`);
+            testResults.passed++;
+        } else {
+            console.log(`  ⚠️  ${page} - 缺少链接到: ${missingLinks.join(', ')}`);
+            testResults.failed++;
+        }
+    });
+}
+
+// 测试4: 检查JavaScript语法
+function testJavaScript() {
+    console.log('\n💻 测试4: 检查JavaScript语法\n');
+    
+    pages.forEach(page => {
+        const filePath = path.join(HTML_DIR, page);
+        if (!fs.existsSync(filePath)) return;
+        
+        const content = fs.readFileSync(filePath, 'utf8');
+        
+        // 提取script标签内容
+        const scriptMatches = content.match(/<script[^>]*>[\s\S]*?<\/script>/gi);
+        if (!scriptMatches) return;
+        
+        scriptMatches.forEach((script, index) => {
+            // 跳过外部脚本
+            if (script.includes('src=')) return;
+            
+            // 提取脚本内容
+            const scriptContent = script.replace(/<\/?script[^>]*>/gi, '');
+            
+            // 简单检查常见错误
+            const issues = [];
+            
+            // 检查未闭合的括号
+            const openParens = (scriptContent.match(/\(/g) || []).length;
+            const closeParens = (scriptContent.match(/\)/g) || []).length;
+            if (openParens !== closeParens) {
+                issues.push(`括号不匹配 (${openParens} 开, ${closeParens} 关)`);
+            }
+            
+            // 检查未闭合的花括号
+            const openBraces = (scriptContent.match(/\{/g) || []).length;
+            const closeBraces = (scriptContent.match(/\}/g) || []).length;
+            if (openBraces !== closeBraces) {
+                issues.push(`花括号不匹配 (${openBraces} 开, ${closeBraces} 关)`);
+            }
+            
+            // 检查未闭合的方括号
+            const openBrackets = (scriptContent.match(/\[/g) || []).length;
+            const closeBrackets = (scriptContent.match(/\]/g) || []).length;
+            if (openBrackets !== closeBrackets) {
+                issues.push(`方括号不匹配 (${openBrackets} 开, ${closeBrackets} 关)`);
+            }
+            
+            if (issues.length === 0) {
+                console.log(`  ✅ ${page} (脚本${index + 1}) - 语法正确`);
+                testResults.passed++;
+            } else {
+                console.log(`  ❌ ${page} (脚本${index + 1}): ${issues.join(', ')}`);
+                testResults.failed++;
+                testResults.errors.push(`${page} 脚本${index + 1}: ${issues.join(', ')}`);
+            }
+        });
+    });
+}
+
+// 测试5: 检查页面内关键元素
+function testKeyElements() {
+    console.log('\n🎯 测试5: 检查页面内关键元素\n');
+    
+    const elementChecks = {
+        'login.html': ['id="login-form"', 'id="username"', 'id="password"', 'type="submit"'],
+        'register.html': ['id="register-form"', 'id="username"', 'id="email"', 'id="password"', 'type="submit"'],
+        'game.html': ['id="game-container"', 'mahjong', 'gouji'],
+        'mahjong.html': ['id="table-container"', 'id="drawBtn"', 'id="playBtn"', 'class="mahjong-table"'],
+        'gouji.html': ['id="game-container"', 'class="poker-table"']
+    };
+    
+    Object.entries(elementChecks).forEach(([page, selectors]) => {
+        const filePath = path.join(HTML_DIR, page);
+        if (!fs.existsSync(filePath)) return;
+        
+        const content = fs.readFileSync(filePath, 'utf8');
+        let missing = [];
+        
+        selectors.forEach(selector => {
+            if (!content.includes(selector)) {
+                missing.push(selector);
+            }
+        });
+        
+        if (missing.length === 0) {
+            console.log(`  ✅ ${page} - 关键元素完整`);
+            testResults.passed++;
+        } else {
+            console.log(`  ❌ ${page} - 缺少元素: ${missing.join(', ')}`);
+            testResults.failed++;
+        }
+    });
+}
+
+// 测试6: 检查mahjong.html和game-room.html一致性
+function testMahjongConsistency() {
+    console.log('\n🎴 测试6: 检查mahjong.html和game-room.html一致性\n');
+    
+    const mahjongPath = path.join(HTML_DIR, 'mahjong.html');
+    const gameRoomPath = path.join(HTML_DIR, 'game-room.html');
+    
+    if (!fs.existsSync(mahjongPath) || !fs.existsSync(gameRoomPath)) {
+        console.log('  ⚠️  缺少game-room.html或mahjong.html');
+        return;
+    }
+    
+    const mahjong = fs.readFileSync(mahjongPath, 'utf8');
+    const gameRoom = fs.readFileSync(gameRoomPath, 'utf8');
+    
+    // 检查关键元素是否都在mahjong.html中实现
+    const requiredElements = [
+        'top-bar',
+        'table-container', 
+        'mahjong-table',
+        'action-bar',
+        'drawBtn',
+        'playBtn',
+        'chat-box',
+        'gameStatsModal',
+        'gameRulesModal'
+    ];
+    
+    let missing = [];
+    requiredElements.forEach(elem => {
+        if (!mahjong.includes(elem)) {
+            missing.push(elem);
+        }
+    });
+    
+    if (missing.length === 0) {
+        console.log('  ✅ mahjong.html已完整实现game-room.html的设计');
+        testResults.passed++;
+    } else {
+        console.log('  ⚠️  mahjong.html缺少: ' + missing.join(', '));
+        testResults.failed++;
+    }
+}
+
+// 测试7: 检查CSS文件引用
+function testCSSReferences() {
+    console.log('\n🎨 测试7: 检查外部资源引用\n');
+    
+    const externalPatterns = [
+        { pattern: /https?:\/\/cdn\./g, name: 'CDN资源' },
+        { pattern: /fonts\.googleapis/g, name: 'Google Fonts' },
+        { pattern: /cdnjs\.cloudflare/g, name: 'Cloudflare CDN' }
+    ];
+    
+    pages.forEach(page => {
+        const filePath = path.join(HTML_DIR, page);
+        if (!fs.existsSync(filePath)) return;
+        
+        const content = fs.readFileSync(filePath, 'utf8');
+        
+        externalPatterns.forEach(({ pattern, name }) => {
+            const matches = content.match(pattern);
+            if (matches && matches.length > 0) {
+                console.log(`  📎 ${page} - ${name}: ${matches.length}个引用`);
+            }
+        });
+    });
+}
+
+// 主测试函数
+function runAllTests() {
+    console.log('═══════════════════════════════════════════════════════');
+    console.log('   山东麻将项目 - 自动化测试');
+    console.log('═══════════════════════════════════════════════════════');
+    console.log(`\n📂 测试目录: ${HTML_DIR}\n`);
+    
+    testPageExists();
+    testPageStructure();
+    testPageLinks();
+    testJavaScript();
+    testKeyElements();
+    testMahjongConsistency();
+    testCSSReferences();
+    
+    // 输出测试总结
+    console.log('\n═══════════════════════════════════════════════════════');
+    console.log('   测试结果汇总');
+    console.log('═══════════════════════════════════════════════════════');
+    console.log(`  ✅ 通过: ${testResults.passed}`);
+    console.log(`  ❌ 失败: ${testResults.failed}`);
+    console.log(`  📊 总计: ${testResults.passed + testResults.failed}`);
+    
+    if (testResults.errors.length > 0) {
+        console.log('\n⚠️  错误详情:');
+        testResults.errors.forEach((err, i) => {
+            console.log(`  ${i + 1}. ${err}`);
+        });
+    }
+    
+    const passRate = ((testResults.passed / (testResults.passed + testResults.failed)) * 100).toFixed(1);
+    console.log(`\n🎯 通过率: ${passRate}%\n`);
+    
+    // 返回测试结果供进一步使用
+    return testResults;
+}
+
+// 运行测试
+const results = runAllTests();

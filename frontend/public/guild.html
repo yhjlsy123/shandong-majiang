@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <title>公会 - 山东麻将</title>
+    <script src="/styles/tailwind.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #2c3e50 50%, #1a1a2e 100%);
+            min-height: 100vh;
+            color: #ecf0f1;
+        }
+        .header {
+            background: linear-gradient(180deg, rgba(30,30,50,0.95) 0%, rgba(20,20,40,0.98) 100%);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid rgba(155,89,182,0.5);
+        }
+        .back-btn {
+            color: #9b59b6;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .page-title {
+            flex: 1;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+        /* 我的公会卡片 */
+        .my-guild-card {
+            background: linear-gradient(135deg, rgba(155,89,182,0.3) 0%, rgba(142,68,173,0.2) 100%);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 2px solid rgba(155,89,182,0.5);
+        }
+        .guild-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .guild-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+        .guild-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #9b59b6;
+        }
+        .guild-leader {
+            font-size: 0.9rem;
+            color: #bdc3c7;
+        }
+        .guild-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .stat-item {
+            text-align: center;
+            padding: 0.75rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+        }
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #9b59b6;
+        }
+        .stat-label {
+            font-size: 0.75rem;
+            color: #7f8c8d;
+        }
+        .guild-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .guild-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .guild-btn.primary {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            color: white;
+        }
+        .guild-btn.secondary {
+            background: rgba(155,89,182,0.2);
+            border: 1px solid rgba(155,89,182,0.5);
+            color: #9b59b6;
+        }
+        .no-guild {
+            text-align: center;
+            padding: 3rem;
+        }
+        .no-guild i {
+            font-size: 4rem;
+            color: #9b59b6;
+            margin-bottom: 1rem;
+        }
+        .no-guild h2 {
+            color: #9b59b6;
+            margin-bottom: 0.5rem;
+        }
+        .create-btn {
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            border: none;
+            border-radius: 15px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+        /* 公会列表 */
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #9b59b6;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .guild-list-card {
+            background: rgba(30,30,50,0.9);
+            border-radius: 15px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border: 1px solid rgba(155,89,182,0.2);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .guild-list-card:hover {
+            border-color: rgba(155,89,182,0.6);
+            transform: translateX(5px);
+        }
+        .guild-rank {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+        .rank-1 { background: linear-gradient(135deg, #ffd700, #f39c12); color: #1a1a2e; }
+        .rank-2 { background: linear-gradient(135deg, #bdc3c7, #95a5a6); color: #1a1a2e; }
+        .rank-3 { background: linear-gradient(135deg, #e67e22, #d35400); color: white; }
+        .guild-info {
+            flex: 1;
+        }
+        .guild-info-name {
+            font-weight: 600;
+            color: #9b59b6;
+        }
+        .guild-info-stats {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+        .apply-btn {
+            padding: 0.5rem 1rem;
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        /* 公会战 */
+        .guild-war-card {
+            background: linear-gradient(135deg, rgba(231,76,60,0.2) 0%, rgba(192,57,43,0.1) 100%);
+            border-radius: 15px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border: 2px solid rgba(231,76,60,0.5);
+        }
+        .war-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .war-title {
+            font-weight: 700;
+            color: #e74c3c;
+        }
+        .war-status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .war-status.ongoing {
+            background: rgba(231,76,60,0.3);
+            color: #e74c3c;
+        }
+        .war-score {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .war-team {
+            text-align: center;
+        }
+        .war-team-name {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        .war-team-score {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #e74c3c;
+        }
+        .war-vs {
+            color: #7f8c8d;
+            font-weight: 700;
+        }
+        .war-time {
+            text-align: center;
+            color: #f39c12;
+            font-size: 0.9rem;
+        }
+        /* Tab切换 */
+        .tabs {
+            display: flex;
+            background: rgba(155,89,182,0.1);
+            border-radius: 10px;
+            padding: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .tab {
+            flex: 1;
+            padding: 0.75rem;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            color: white;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span class="back-btn" onclick="window.history.back()">
+            <i class="fas fa-arrow-left"></i> 返回
+        </span>
+        <div class="page-title">🏰 公会</div>
+        <div style="width: 60px;"></div>
+    </div>
+    
+    <div class="container">
+        <!-- Tab切换 -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('my', this)">我的公会</div>
+            <div class="tab" onclick="switchTab('rank', this)">公会排行</div>
+            <div class="tab" onclick="switchTab('war', this)">公会战</div>
+        </div>
+        
+        <!-- 我的公会 -->
+        <div id="myTab">
+            <div id="myGuildContent">
+                <!-- 动态填充 -->
+            </div>
+        </div>
+        
+        <!-- 公会排行 -->
+        <div id="rankTab" style="display: none;">
+            <div class="section-title">
+                <i class="fas fa-trophy"></i> 公会排行榜
+            </div>
+            <div id="guildList"></div>
+        </div>
+        
+        <!-- 公会战 -->
+        <div id="warTab" style="display: none;">
+            <div class="section-title">
+                <i class="fas fa-crosshairs"></i> 公会战争
+            </div>
+            <div id="guildWarContent"></div>
+        </div>
+    </div>
+
+    <script>
+        let guildData = null;
+        let currentTab = 'my';
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            loadGuildData();
+        });
+        
+        async function loadGuildData() {
+            try {
+                // 加载我的公会
+                const myGuildResponse = await fetch('/api/guild/my');
+                if (!myGuildResponse.ok) throw new Error('网络请求失败');
+                const myGuildData = await myGuildResponse.json();
+
+                // 加载公会排行
+                const rankResponse = await fetch('/api/guild/list');
+                if (!rankResponse.ok) throw new Error('网络请求失败');
+                const rankData = await rankResponse.json();
+
+                // 加载公会战
+                const warResponse = await fetch('/api/guild/war');
+                if (!warResponse.ok) throw new Error('网络请求失败');
+                const warData = await warResponse.json();
+
+                renderMyGuild(myGuildData.data);
+                renderGuildRank(rankData.data);
+                renderGuildWar(warData.data);
+            } catch (error) {
+                console.error('加载公会数据失败:', error);
+                renderEmptyGuild();
+            }
+        }
+        
+        function renderMyGuild(data) {
+            if (!data || !data.guild) {
+                renderEmptyGuild();
+                return;
+            }
+            
+            const guild = data.guild;
+            document.getElementById('myGuildContent').innerHTML = `
+                <div class="my-guild-card">
+                    <div class="guild-header">
+                        <div class="guild-icon">🎰</div>
+                        <div>
+                            <div class="guild-name">${guild.name}</div>
+                            <div class="guild-leader">会长: ${guild.leader}</div>
+                        </div>
+                    </div>
+                    <div class="guild-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">${guild.members}/${guild.maxMembers}</div>
+                            <div class="stat-label">成员</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">#${guild.rank}</div>
+                            <div class="stat-label">排名</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${guild.winRate}%</div>
+                            <div class="stat-label">胜率</div>
+                        </div>
+                    </div>
+                    <div class="guild-actions">
+                        <button class="guild-btn primary" onclick="openGuildManage()">
+                            <i class="fas fa-cog"></i> 管理
+                        </button>
+                        <button class="guild-btn secondary" onclick="inviteGuildMember()">
+                            <i class="fas fa-user-plus"></i> 邀请
+                        </button>
+                        <button class="guild-btn secondary" onclick="leaveGuild()">
+                            <i class="fas fa-sign-out-alt"></i> 离开
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderEmptyGuild() {
+            document.getElementById('myGuildContent').innerHTML = `
+                <div class="my-guild-card no-guild">
+                    <i class="fas fa-door-closed"></i>
+                    <h2>你还没有加入公会</h2>
+                    <p style="color: #7f8c8d; margin-bottom: 1rem;">加入公会与其他玩家一起战斗！</p>
+                    <button class="create-btn" onclick="switchTab('rank', null)">
+                        <i class="fas fa-search"></i> 查看公会排行
+                    </button>
+                    <button class="create-btn" onclick="createGuild()">
+                        <i class="fas fa-plus"></i> 创建公会
+                    </button>
+                </div>
+            `;
+        }
+        
+        function renderGuildRank(data) {
+            if (!data || !data.guilds) {
+                document.getElementById('guildList').innerHTML = '<div class="empty-state">暂无公会数据</div>';
+                return;
+            }
+            
+            document.getElementById('guildList').innerHTML = data.guilds.map((guild, index) => `
+                <div class="guild-list-card" onclick="viewGuild('${guild.id}')">
+                    <div class="guild-rank rank-${index + 1}">${index + 1}</div>
+                    <div class="guild-icon" style="width: 45px; height: 45px; font-size: 1.2rem;">🎰</div>
+                    <div class="guild-info">
+                        <div class="guild-info-name">${guild.name}</div>
+                        <div class="guild-info-stats">
+                            ${guild.members}人 · 胜率 ${guild.winRate}% · 会长 ${guild.leader}
+                        </div>
+                    </div>
+                    <button class="apply-btn" onclick="event.stopPropagation(); applyGuild('${guild.id}')">
+                        申请
+                    </button>
+                </div>
+            `).join('');
+        }
+        
+        function renderGuildWar(data) {
+            if (!data || !data.war) {
+                document.getElementById('guildWarContent').innerHTML = `
+                    <div class="guild-war-card" style="text-align: center; padding: 2rem;">
+                        <i class="fas fa-crosshairs" style="font-size: 3rem; color: #7f8c8d; margin-bottom: 1rem;"></i>
+                        <p style="color: #7f8c8d;">当前没有进行中的公会战</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const war = data.war;
+            document.getElementById('guildWarContent').innerHTML = `
+                <div class="guild-war-card">
+                    <div class="war-header">
+                        <span class="war-title">⚔️ 公会战进行中</span>
+                        <span class="war-status ongoing">🔥 进行中</span>
+                    </div>
+                    <div class="war-score">
+                        <div class="war-team">
+                            <div class="war-team-name">我方公会</div>
+                            <div class="war-team-score">${war.score.our}</div>
+                        </div>
+                        <div class="war-vs">VS</div>
+                        <div class="war-team">
+                            <div class="war-team-name">${war.opponent}</div>
+                            <div class="war-team-score">${war.score.opponent}</div>
+                        </div>
+                    </div>
+                    <div class="war-time">
+                        <i class="fas fa-clock"></i> 剩余时间: ${war.timeRemaining}
+                    </div>
+                    <button class="create-btn" style="width: 100%; margin-top: 1rem;" onclick="joinWar()">
+                        参战!
+                    </button>
+                </div>
+                <div class="section-title" style="margin-top: 1.5rem;">
+                    <i class="fas fa-history"></i> 战绩
+                </div>
+                ${data.history.map(h => `
+                    <div class="guild-list-card" style="cursor: default;">
+                        <div style="flex: 1;">
+                            <div style="color: ${h.result === 'win' ? '#27ae60' : '#e74c3c'};">
+                                ${h.result === 'win' ? '🏆 胜利' : '💔 失利'}
+                            </div>
+                        </div>
+                        <div style="color: #7f8c8d;">${h.date}</div>
+                        <div style="color: #ffd700; font-weight: 600;">${h.score}</div>
+                    </div>
+                `).join('')}
+            `;
+        }
+        
+        function switchTab(tab, el) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            if (el) {
+                el.classList.add('active');
+            } else {
+                document.querySelector('.tab').classList.add('active');
+            }
+
+            document.getElementById('myTab').style.display = tab === 'my' ? 'block' : 'none';
+            document.getElementById('rankTab').style.display = tab === 'rank' ? 'block' : 'none';
+            document.getElementById('warTab').style.display = tab === 'war' ? 'block' : 'none';
+        }
+        
+        async function createGuild() {
+            const name = prompt('请输入公会名称:');
+            if (name) {
+                try {
+                    const response = await fetch('/api/guild/create', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name })
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        alert('✅ 公会创建成功！');
+                        loadGuildData();
+                    }
+                } catch (error) {
+                    console.error('创建公会失败:', error);
+                }
+            }
+        }
+        
+        async function applyGuild(guildId) {
+            try {
+                const response = await fetch('/api/guild/apply', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ guildId })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    alert('✅ 申请已发送，等待会长审核！');
+                }
+            } catch (error) {
+                console.error('申请公会失败:', error);
+            }
+        }
+        
+        function viewGuild(guildId) {
+            alert(`🔍 查看公会详情\n公会ID: ${guildId}`);
+        }
+        
+        function openGuildManage() {
+            alert('⚙️ 公会管理功能开发中...');
+        }
+        
+        function inviteGuildMember() {
+            alert('👥 邀请好友功能开发中...');
+        }
+        
+        function leaveGuild() {
+            if (confirm('确定要离开公会吗？')) {
+                fetch('/api/guild/leave', { method: 'POST' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert('已离开公会');
+                            loadGuildData();
+                        }
+                    });
+            }
+        }
+        
+        function joinWar() {
+            alert('⚔️ 已加入公会战！');
+        }
+    </script>
+</body>
+</html>
