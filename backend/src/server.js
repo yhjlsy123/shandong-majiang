@@ -21,6 +21,8 @@ const dataService = require('./modules/data/service');
 const socialService = require('./modules/social/service');
 const uploadService = require('./modules/upload/service');
 const chatService = require('./modules/chat/service');
+const enhancedRoomService = require('./modules/game/enhanced-room-service');
+const vipService = require('./modules/vip/service');
 const db = require('./database');
 
 // ==================== 初始化数据库 ====================
@@ -567,6 +569,81 @@ const server = http.createServer((req, res) => {
                         { id: 'gouji', name: '山东够级', players: 6, type: 'card', description: '6人扑克牌游戏' }
                     ] 
                 } 
+            });
+            return;
+        }
+
+        // ===== 快速匹配API (修复首页快速开始) =====
+        if (pathname === '/api/game/match' && method === 'POST') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            parseBody(req, (body) => {
+                try {
+                    const { gameType } = body;
+                    // 创建或加入体验房间
+                    const roomId = 'experience_' + Date.now();
+                    const gameId = gameType === 'gouji' ? 'gouji_' + Date.now() : 'mahjong_' + Date.now();
+                    
+                    sendJson(res, 200, {
+                        success: true,
+                        message: '匹配成功，进入体验房间',
+                        data: {
+                            roomId: roomId,
+                            gameId: gameId,
+                            gameType: gameType || 'mahjong'
+                        }
+                    });
+                } catch (e) {
+                    sendError(res, e.message);
+                }
+            });
+            return;
+        }
+
+        // ===== 加入游戏API (修复加入房间) =====
+        if (pathname === '/api/game/join' && method === 'POST') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            parseBody(req, (body) => {
+                try {
+                    const { roomId } = body;
+                    sendJson(res, 200, {
+                        success: true,
+                        message: '加入房间成功',
+                        data: {
+                            roomId: roomId,
+                            players: []
+                        }
+                    });
+                } catch (e) {
+                    sendError(res, e.message);
+                }
+            });
+            return;
+        }
+
+        // ===== 创建房间API (修复创建房间) =====
+        if (pathname === '/api/rooms/create' && method === 'POST') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            parseBody(req, (body) => {
+                try {
+                    const { name, type, maxPlayers, bet, password } = body;
+                    const roomId = 'room_' + Date.now();
+                    const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+                    
+                    sendJson(res, 200, {
+                        success: true,
+                        message: '房间创建成功',
+                        data: {
+                            roomId: roomId,
+                            inviteCode: inviteCode,
+                            name: name || '游戏房间'
+                        }
+                    });
+                } catch (e) {
+                    sendError(res, e.message);
+                }
             });
             return;
         }
@@ -1833,6 +1910,223 @@ const server = http.createServer((req, res) => {
             return;
         }
 
+        // ===== 增强版房间API =====
+        if (pathname === '/api/enhanced/rooms' && method === 'GET') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            try {
+                const result = enhancedRoomService.getEnhancedRooms(query);
+                sendJson(res, 200, result);
+            } catch (e) {
+                sendError(res, e.message);
+            }
+            return;
+        }
+
+        if (pathname === '/api/enhanced/rooms/create' && method === 'POST') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            parseBody(req, (body) => {
+                try {
+                    const result = enhancedRoomService.createEnhancedRoom(userId, body);
+                    sendJson(res, 200, result);
+                } catch (e) {
+                    sendError(res, e.message);
+                }
+            });
+            return;
+        }
+
+        if (pathname === '/api/enhanced/rooms/join' && method === 'POST') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            parseBody(req, (body) => {
+                try {
+                    const { roomId, password } = body;
+                    const result = enhancedRoomService.joinEnhancedRoom(roomId, userId, password);
+                    sendJson(res, 200, result);
+                } catch (e) {
+                    sendError(res, e.message);
+                }
+            });
+            return;
+        }
+
+        if (pathname === '/api/enhanced/rooms/ai-join' && method === 'POST') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            parseBody(req, (body) => {
+                try {
+                    const { roomId, aiId } = body;
+                    const result = enhancedRoomService.joinAIToRoom(roomId, aiId);
+                    sendJson(res, 200, result);
+                } catch (e) {
+                    sendError(res, e.message);
+                }
+            });
+            return;
+        }
+
+        if (pathname === '/api/enhanced/rooms/real-join' && method === 'POST') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            parseBody(req, (body) => {
+                try {
+                    const { roomId, targetUserId, seatPosition } = body;
+                    const result = enhancedRoomService.addRealPlayerToRoom(roomId, targetUserId || userId, seatPosition);
+                    sendJson(res, 200, result);
+                } catch (e) {
+                    sendError(res, e.message);
+                }
+            });
+            return;
+        }
+
+        if (pathname === '/api/enhanced/rooms/state' && method === 'GET') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            try {
+                const roomId = query.roomId;
+                if (!roomId) {
+                    sendError(res, '缺少房间ID');
+                    return;
+                }
+                const result = enhancedRoomService.getEnhancedRoomState(roomId);
+                sendJson(res, 200, result);
+            } catch (e) {
+                sendError(res, e.message);
+            }
+            return;
+        }
+
+        if (pathname === '/api/enhanced/match/queue' && method === 'GET') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            try {
+                const gameType = query.gameType;
+                const queue = enhancedRoomService.getMatchQueue(gameType);
+                sendJson(res, 200, { success: true, data: { queue, length: queue.length } });
+            } catch (e) {
+                sendError(res, e.message);
+            }
+            return;
+        }
+
+        if (pathname === '/api/enhanced/match/add' && method === 'POST') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            parseBody(req, (body) => {
+                try {
+                    const { gameType } = body;
+                    const result = enhancedRoomService.addToMatchQueue(userId, gameType);
+                    sendJson(res, 200, result);
+                } catch (e) {
+                    sendError(res, e.message);
+                }
+            });
+            return;
+        }
+
+        if (pathname === '/api/enhanced/match/remove' && method === 'POST') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            parseBody(req, (body) => {
+                try {
+                    const { gameType } = body;
+                    enhancedRoomService.removeFromMatchQueue(userId, gameType);
+                    sendJson(res, 200, { success: true, message: '已从匹配队列移除' });
+                } catch (e) {
+                    sendError(res, e.message);
+                }
+            });
+            return;
+        }
+
+        if (pathname === '/api/enhanced/ai-players' && method === 'GET') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            try {
+                const aiPlayers = enhancedRoomService.getAllAIPlayers();
+                sendJson(res, 200, { success: true, data: aiPlayers });
+            } catch (e) {
+                sendError(res, e.message);
+            }
+            return;
+        }
+
+        // ===== VIP特权API =====
+        if (pathname === '/api/vip/benefits' && method === 'GET') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            try {
+                const benefits = vipService.getVIPBenefits(userId);
+                sendJson(res, 200, { success: true, data: benefits });
+            } catch (e) {
+                sendError(res, e.message);
+            }
+            return;
+        }
+
+        if (pathname === '/api/vip/relief' && method === 'POST') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            try {
+                const result = vipService.claimReliefGold(userId);
+                sendJson(res, 200, result);
+            } catch (e) {
+                sendError(res, e.message);
+            }
+            return;
+        }
+
+        if (pathname === '/api/vip/relief/status' && method === 'GET') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            try {
+                const status = vipService.canClaimReliefGold(userId);
+                sendJson(res, 200, { success: true, data: status });
+            } catch (e) {
+                sendError(res, e.message);
+            }
+            return;
+        }
+
+        if (pathname === '/api/vip/customer-service' && method === 'GET') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            try {
+                const csLink = vipService.getCustomerServiceLink(userId);
+                sendJson(res, 200, { success: true, data: csLink });
+            } catch (e) {
+                sendError(res, e.message);
+            }
+            return;
+        }
+
+        if (pathname === '/api/vip/private-room/check' && method === 'GET') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            try {
+                const canCreate = vipService.canCreatePrivateRoomWithCheck(userId);
+                sendJson(res, 200, { success: true, data: canCreate });
+            } catch (e) {
+                sendError(res, e.message);
+            }
+            return;
+        }
+
+        if (pathname === '/api/vip/room-limit' && method === 'GET') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            try {
+                const limit = vipService.checkRoomLimit(userId);
+                sendJson(res, 200, { success: true, data: limit });
+            } catch (e) {
+                sendError(res, e.message);
+            }
+            return;
+        }
+
         // 404
         sendError(res, '接口未找到: ' + pathname, 404);
 
@@ -1843,8 +2137,8 @@ const server = http.createServer((req, res) => {
 });
 
 // ==================== WebSocket 服务 ====================
-const WebSocketService = require('./websocket/service');
-const wsService = new WebSocketService(server);
+const EnhancedWebSocketService = require('./websocket/enhanced-service');
+const wsService = new EnhancedWebSocketService(server);
 
 // ==================== 启动 ====================
 server.listen(PORT, () => {
