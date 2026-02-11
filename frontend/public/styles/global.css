@@ -1,0 +1,568 @@
+/**
+ * 全局UI增强样式
+ * 山东麻将项目 - 通用样式修复
+ */
+
+/* ============ 1. 文字溢出处理 ============ */
+
+/* 单行文字溢出 */
+.text-overflow {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 多行文字溢出（2行） */
+.text-overflow-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* 多行文字溢出（3行） */
+.text-overflow-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* 卡片标题溢出 */
+.card-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 房间名称溢出 */
+.room-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 用户名溢出 */
+.username {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 描述文字溢出 */
+.description {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ============ 2. 按钮悬停反馈增强 ============ */
+
+/* 基础按钮样式增强 */
+.btn {
+    transform: translateY(0);
+    transition: all 0.2s ease;
+}
+
+.btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.btn:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+/* 主按钮悬停颜色加深 */
+.btn-primary:hover:not(:disabled) {
+    background-color: #38A169;
+}
+
+/* ============ 3. 移动端触摸优化 ============ */
+
+@media (max-width: 768px) {
+    /* 触摸目标最小尺寸 44x44px */
+    .btn, 
+    .form-group input, 
+    select,
+    .card, 
+    .room-card, 
+    .friend-card,
+    .game-card {
+        min-height: 44px;
+    }
+    
+    /* 增大可点击区域 */
+    .nav-item {
+        padding: 12px 16px;
+    }
+    
+    /* 手势友好的间距 */
+    .form-group {
+        margin-bottom: 1.25rem;
+    }
+    
+    /* 列表项增大触摸区域 */
+    .list-item,
+    .friend-item,
+    .guild-item {
+        padding: 12px 16px;
+        min-height: 48px;
+    }
+    
+    /* 卡片增大触摸区域 */
+    .action-card,
+    .info-card {
+        padding: 12px 16px;
+    }
+    
+    /* 筛选标签增大 */
+    .filter-tab {
+        padding: 10px 16px;
+        min-width: 70px;
+    }
+    
+    /* 操作按钮增大 */
+    .action-btn {
+        padding: 12px 20px;
+        min-height: 44px;
+    }
+    
+    /* 底部导航增大 */
+    .bottom-nav {
+        height: 60px;
+    }
+    
+    .bottom-nav-item {
+        padding: 8px 12px;
+        min-height: 44px;
+    }
+}
+
+/* ============ 4. 动画性能优化 ============ */
+
+/* 使用transform和opacity优化动画 */
+.card {
+    will-change: transform, opacity;
+}
+
+.fade-in {
+    will-change: opacity;
+}
+
+.slide-up {
+    will-change: transform, opacity;
+}
+
+/* 避免触发重排的属性 */
+.animate-item {
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+/* 流畅的过渡效果 */
+.transition-all {
+    transition: all 0.3s ease;
+}
+
+.transition-transform {
+    transition: transform 0.3s ease;
+}
+
+.transition-opacity {
+    transition: opacity 0.3s ease;
+}
+
+/* ============ 5. 通用动画效果 ============ */
+
+/* 淡入动画 */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease forwards;
+}
+
+/* 上滑动画 */
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.slide-up {
+    animation: slideUp 0.4s ease forwards;
+}
+
+/* 脉冲动画 */
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+
+.pulse {
+    animation: pulse 2s ease infinite;
+}
+
+/* 摇摆动画 */
+@keyframes wobble {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-3deg); }
+    75% { transform: rotate(3deg); }
+}
+
+.wobble {
+    animation: wobble 0.5s ease;
+}
+
+/* ============ 6. 加载状态统一样式 ============ */
+
+/* 加载遮罩层 */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+.loading-overlay.hidden {
+    display: none;
+}
+
+/* 大型加载动画 */
+.loading-spinner-large {
+    text-align: center;
+}
+
+.loading-spinner-large .spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #48BB78;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 1rem;
+}
+
+.loading-text {
+    color: #E2E8F0;
+    font-size: 1rem;
+}
+
+/* 小型加载动画 */
+.loading-spinner-small {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+/* ============ 7. 空状态统一样式 ============ */
+
+/* 空状态容器 */
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+}
+
+.empty-state.hidden {
+    display: none;
+}
+
+/* 空状态图标 */
+.empty-icon {
+    font-size: 4rem;
+    color: #A0AEC0;
+    margin-bottom: 1rem;
+}
+
+/* 空状态文字 */
+.empty-text {
+    color: #A0AEC0;
+    font-size: 1rem;
+    margin-bottom: 1rem;
+}
+
+/* 空状态副标题 */
+.empty-subtext {
+    color: #718096;
+    font-size: 0.875rem;
+    margin-bottom: 1.5rem;
+}
+
+/* 空状态按钮 */
+.empty-action {
+    display: inline-block;
+}
+
+/* ============ 8. 键盘导航焦点样式 ============ */
+
+/* 焦点轮廓 */
+*:focus {
+    outline: none;
+}
+
+*:focus-visible {
+    outline: 2px solid #48BB78;
+    outline-offset: 2px;
+}
+
+/* 按钮焦点样式 */
+.btn:focus-visible {
+    outline: 2px solid #48BB78;
+    outline-offset: 2px;
+}
+
+/* 输入框焦点样式 */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid #48BB78;
+    outline-offset: 2px;
+}
+
+/* 链接焦点样式 */
+a:focus-visible {
+    outline: 2px solid #48BB78;
+    outline-offset: 2px;
+}
+
+/* ============ 9. 模态框样式 ============ */
+
+/* 模态框遮罩 */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+}
+
+.modal-overlay.hidden {
+    display: none;
+}
+
+/* 模态框内容 */
+.modal-content {
+    background: #2D3748;
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    max-width: 90%;
+    max-height: 90%;
+    overflow: auto;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+}
+
+/* 模态框头部 */
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #4A5568;
+}
+
+/* 模态框标题 */
+.modal-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #E2E8F0;
+}
+
+/* 关闭按钮 */
+.modal-close {
+    background: none;
+    border: none;
+    color: #A0AEC0;
+    font-size: 1.25rem;
+    cursor: pointer;
+    padding: 0.25rem;
+    line-height: 1;
+}
+
+.modal-close:hover {
+    color: #E2E8F0;
+}
+
+/* 模态框主体 */
+.modal-body {
+    margin-bottom: 1rem;
+}
+
+/* 模态框底部 */
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #4A5568;
+}
+
+/* ============ 10. 通知统一样式 ============ */
+
+/* 通知容器 */
+.notification {
+    background: #2D3748;
+    border: 1px solid #4A5568;
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    animation: slideIn 0.3s ease;
+}
+
+.notification.show {
+    display: flex;
+}
+
+.notification.hidden {
+    display: none;
+}
+
+/* 通知成功样式 */
+.notification.success {
+    border-left: 3px solid #48BB78;
+}
+
+.notification.success .notification-icon {
+    color: #48BB78;
+}
+
+/* 通知错误样式 */
+.notification.error {
+    border-left: 3px solid #FC8181;
+}
+
+.notification.error .notification-icon {
+    color: #FC8181;
+}
+
+/* 通知警告样式 */
+.notification.warning {
+    border-left: 3px solid #F6E05E;
+}
+
+.notification.warning .notification-icon {
+    color: #F6E05E;
+}
+
+/* 通知信息样式 */
+.notification.info {
+    border-left: 3px solid #63B3ED;
+}
+
+.notification.info .notification-icon {
+    color: #63B3ED;
+}
+
+/* 通知图标 */
+.notification-icon {
+    flex-shrink: 0;
+}
+
+/* 通知文字 */
+.notification-message {
+    flex: 1;
+    color: #E2E8F0;
+}
+
+/* 通知关闭按钮 */
+.notification-close {
+    background: none;
+    border: none;
+    color: #A0AEC0;
+    cursor: pointer;
+    padding: 0;
+    font-size: 0.875rem;
+}
+
+.notification-close:hover {
+    color: #E2E8F0;
+}
+
+/* ============ 实用工具类 ============ */
+
+/* 文本居中 */
+.text-center {
+    text-align: center;
+}
+
+/* 文本左对齐 */
+.text-left {
+    text-align: left;
+}
+
+/* 文本右对齐 */
+.text-right {
+    text-align: right;
+}
+
+/* 隐藏元素 */
+.hidden {
+    display: none !important;
+}
+
+/* 可见元素 */
+.visible {
+    display: block !important;
+}
+
+/* 弹性布局 */
+.flex {
+    display: flex;
+}
+
+.flex-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.flex-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* 间距工具 */
+.mt-1 { margin-top: 0.25rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-3 { margin-top: 0.75rem; }
+.mt-4 { margin-top: 1rem; }
+
+.mb-1 { margin-bottom: 0.25rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-3 { margin-bottom: 0.75rem; }
+.mb-4 { margin-bottom: 1rem; }
+
+.p-1 { padding: 0.25rem; }
+.p-2 { padding: 0.5rem; }
+.p-3 { padding: 0.75rem; }
+.p-4 { padding: 1rem; }
