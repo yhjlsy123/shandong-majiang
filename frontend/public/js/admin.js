@@ -5,7 +5,7 @@ const adminLogoutBtn = document.getElementById('admin-logout');
 if (adminLogoutBtn) {
     adminLogoutBtn.addEventListener('click', function() {
         console.log('退出登录');
-        window.location.href = 'login.html';
+        window.location.href = 'index.html';
     });
 }
 

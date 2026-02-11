@@ -225,8 +225,39 @@
         let currentTab = 'ongoing';
         
         document.addEventListener('DOMContentLoaded', function() {
-            loadTournaments();
+            checkAuthAndLoad();
         });
+
+        // 检查认证状态
+        async function checkAuthAndLoad() {
+            const saved = localStorage.getItem('userInfo');
+            if (!saved) {
+                alert('请先登录后再使用赛事功能');
+                window.location.href = 'index.html?redirect=tournament.html';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/auth/me', {
+                    headers: {
+                        'Authorization': 'Bearer ' + JSON.parse(saved).token
+                    }
+                });
+                const data = await response.json();
+                
+                if (!data.success) {
+                    alert('登录已过期，请重新登录');
+                    window.location.href = 'index.html?redirect=tournament.html';
+                    return;
+                }
+                
+                loadTournaments();
+            } catch (error) {
+                console.error('认证验证失败:', error);
+                alert('登录已过期，请重新登录');
+                window.location.href = 'index.html?redirect=tournament.html';
+            }
+        }
         
         async function loadTournaments() {
             try {

@@ -1108,6 +1108,11 @@
             .icon-btn { display: none; }
         }
     </style>
+    
+    <!-- Socket.io 客户端库 -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <!-- WebSocket 客户端 -->
+    <script src="/js/websocket.js"></script>
 </head>
 <body>
     <!-- 顶部栏 -->
@@ -1373,6 +1378,50 @@
         // ========== 初始化 ==========
         async function initGame() {
             try {
+                // 先检查认证
+                const saved = localStorage.getItem('userInfo');
+                if (!saved) {
+                    // 无登录信息，直接跳转登录页
+                    if (window.location.pathname.includes('index.html')) {
+                        return;
+                    }
+                    window.location.href = 'index.html?redirect=' + encodeURIComponent(window.location.pathname);
+                    return;
+                }
+                
+                try {
+                    const user = JSON.parse(saved);
+                    // 如果token不存在，尝试不验证直接使用
+                    if (!user.token) {
+                        console.log('无token，使用缓存用户信息');
+                    } else {
+                        const response = await fetch('/api/auth/me', {
+                            headers: {
+                                'Authorization': 'Bearer ' + user.token
+                            }
+                        });
+                        const data = await response.json();
+                        if (!data.success) {
+                            console.log('API验证失败，使用缓存用户信息');
+                        }
+                    }
+                } catch (error) {
+                    console.error('认证验证失败:', error);
+                    const user = JSON.parse(saved);
+                    if (user && user.id) {
+                        console.log('网络错误，使用缓存用户信息');
+                    } else {
+                        if (window.location.pathname.includes('index.html')) {
+                            return;
+                        }
+                        window.location.href = 'index.html?redirect=' + encodeURIComponent(window.location.pathname);
+                        return;
+                    }
+                }
+                
+                // 初始化 WebSocket
+                initWebSocket();
+                
                 // 加载用户信息
                 await loadUserInfo();
                 
@@ -1390,6 +1439,49 @@
             } catch (error) {
                 console.error('初始化失败:', error);
                 showNotification('游戏初始化失败，请刷新页面重试', 'error');
+            }
+        }
+        
+        // 初始化 WebSocket 连接
+        function initWebSocket() {
+            const saved = localStorage.getItem('userInfo');
+            if (!saved) return;
+            
+            try {
+                const user = JSON.parse(saved);
+                
+                // 连接 WebSocket
+                wsClient.connect();
+                
+                // 认证
+                wsClient.on('connected', () => {
+                    if (user.id && user.token) {
+                        wsClient.authenticate(user.id, user.token);
+                    }
+                });
+                
+                // 监听游戏事件
+                wsClient.on('player_joined', (data) => {
+                    showNotification(`玩家 ${data.username || '未知'} 加入房间`, 'info');
+                });
+                
+                wsClient.on('player_left', (data) => {
+                    showNotification(`玩家 ${data.username || '未知'} 离开房间`, 'info');
+                });
+                
+                wsClient.on('player_ready', (data) => {
+                    if (data.userId !== user.id) {
+                        showNotification(`玩家 ${data.username || '未知'} 已准备`, 'info');
+                    }
+                });
+                
+                wsClient.on('chat_message', (data) => {
+                    addChatMessage(data);
+                });
+                
+                console.log('✅ WebSocket 初始化完成');
+            } catch (e) {
+                console.error('WebSocket 初始化失败:', e);
             }
         }
         
@@ -1905,8 +1997,8 @@
                 addChatMessage('⚠️ 玩家已离开', 'system');
                 
                 setTimeout(() => {
-                    // 跳转到登录页或首页
-                    window.location.href = 'login.html';
+                    // 跳转到首页
+                    window.location.href = 'index.html';
                 }, 1500);
             }
         }

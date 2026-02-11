@@ -31,13 +31,50 @@ class MajiangApp {
         try {
             console.log('🀄 山东麻将应用启动中...');
 
+            // 检查URL参数中的redirect
+            const urlParams = new URLSearchParams(window.location.search);
+            const redirect = urlParams.get('redirect');
+
+            // 重新加载authManager的认证状态
+            this.authManager = window.authManager;
             const isLoggedIn = this.authManager?.checkAuthStatus();
-            if (isLoggedIn) {
-                const user = this.authManager?.getCurrentUser();
-                this.currentUser = user;
-                this.showGameInterface(user);
+            const currentUser = this.authManager?.getCurrentUser();
+            
+            console.log('认证状态:', isLoggedIn, '用户:', currentUser);
+
+            if (isLoggedIn && currentUser) {
+                this.currentUser = currentUser;
+                
+                // 如果有redirect参数且已登录，跳转回去
+                if (redirect) {
+                    console.log('已登录，重定向到:', redirect);
+                    // 延迟跳转确保控制台日志输出
+                    setTimeout(() => {
+                        window.location.href = redirect;
+                    }, 300);
+                    return;
+                }
+                
+                this.showGameInterface(currentUser);
             } else {
+                // 未登录或认证已过期
+                console.log('未登录或认证已过期');
+                
+                // 如果有redirect参数，显示登录界面
+                if (redirect) {
+                    // 存储redirect参数用于登录后跳转
+                    sessionStorage.setItem('redirectAfterLogin', redirect);
+                    console.log('存储重定向参数:', redirect);
+                }
+                
                 this.showAuthInterface();
+                
+                // 如果有redirect参数，显示提示
+                if (redirect) {
+                    setTimeout(() => {
+                        this.showNotification('请先登录后继续', 'warning');
+                    }, 300);
+                }
             }
 
             this.gameManager?.startPeriodicUpdates();
@@ -259,7 +296,8 @@ class MajiangApp {
     // 加入房间
     async joinRoom(roomId) {
         try {
-            const response = await fetch('/api/game/join-room', {
+            // 使用正确的API端点 /api/game/join
+            const response = await fetch('/api/game/join', {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
@@ -268,8 +306,7 @@ class MajiangApp {
                 credentials: 'include',
                 mode: 'cors',
                 body: JSON.stringify({ 
-                    roomId, 
-                    password: '' 
+                    roomId
                 })
             });
             const data = await response.json();
@@ -288,7 +325,7 @@ class MajiangApp {
         }
     }
 
-    // 快速开始
+    // 快速开始 - 使用后端 /api/game/match 端点
     async quickStart() {
         if (!this.authManager?.isLoggedIn()) {
             this.showNotification('请先登录再开始游戏', 'error');
@@ -296,14 +333,16 @@ class MajiangApp {
         }
 
         try {
-            const response = await fetch('/api/game/quick-start', {
+            // 使用正确的快速匹配API端点
+            const response = await fetch('/api/game/match', {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
                     ...this.authManager?.getAuthHeaders()
                 },
                 credentials: 'include',
-                mode: 'cors'
+                mode: 'cors',
+                body: JSON.stringify({ gameType: 'mahjong' })
             });
             const data = await response.json();
             
@@ -311,7 +350,7 @@ class MajiangApp {
                 this.showNotification('🎉 ' + data.message);
                 // 跳转到游戏房间页面
                 setTimeout(() => {
-                    window.location.href = `game-room.html?roomId=${data.room?.id || 'game_001'}`;
+                    window.location.href = `game-room.html?roomId=${data.data?.roomId || 'game_001'}`;
                 }, 1500);
             } else {
                 this.showNotification(data.error || '匹配失败', 'error');
@@ -436,10 +475,10 @@ class MajiangApp {
         this.loadRechargeOptions();
     }
 
-    // 创建房间
+    // 创建房间 - 使用正确的API端点 /api/rooms/create
     async createRoom(name, type, password, maxPlayers, betAmount) {
         try {
-            const response = await fetch('/api/game/create-room', {
+            const response = await fetch('/api/rooms/create', {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
@@ -447,7 +486,13 @@ class MajiangApp {
                 },
                 credentials: 'include',
                 mode: 'cors',
-                body: JSON.stringify({ name, type, password, maxPlayers, betAmount })
+                body: JSON.stringify({ 
+                    name, 
+                    type: type || 'mahjong', 
+                    maxPlayers: maxPlayers || 4, 
+                    bet: betAmount || 100,
+                    password: password || ''
+                })
             });
             const data = await response.json();
             
@@ -456,8 +501,8 @@ class MajiangApp {
                 document.getElementById('create-room-modal').style.display = 'none';
                 
                 // 显示邀请码
-                if (data.inviteCode) {
-                    this.showNotification(`邀请码: ${data.inviteCode}`, 'success', 10000);
+                if (data.data?.inviteCode) {
+                    this.showNotification(`邀请码: ${data.data.inviteCode}`, 'success', 10000);
                 }
             } else {
                 this.showNotification(data.error || '创建房间失败', 'error');
@@ -505,23 +550,35 @@ class MajiangApp {
         }
     }
 
-    // 模拟支付回调
+    // 模拟支付回调 - 使用正确的 /api/payment/simulate-pay 端点
     async simulatePayment(orderId) {
         try {
-            const response = await fetch('/api/payment/callback', {
+            const response = await fetch('/api/payment/simulate-pay', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    ...this.authManager?.getAuthHeaders()
+                },
                 credentials: 'include',
                 mode: 'cors',
-                body: JSON.stringify({ orderId, paymentResult: 'success' })
+                body: JSON.stringify({ orderId })
             });
             const data = await response.json();
             
             if (data.success) {
                 this.showNotification('🎉 支付成功！', 'success');
-                this.updateUserDisplay(data.updatedUser);
-                this.currentUser = data.updatedUser;
-                this.updateUIByUserLevel(data.updatedUser.level);
+                // 刷新用户信息
+                const profileRes = await fetch('/api/user/profile', {
+                    headers: this.authManager?.getAuthHeaders(),
+                    credentials: 'include',
+                    mode: 'cors'
+                });
+                const profileData = await profileRes.json();
+                if (profileData.success) {
+                    this.updateUserDisplay(profileData.data);
+                    this.currentUser = profileData.data;
+                    this.updateUIByUserLevel(profileData.data.level);
+                }
             }
         } catch (error) {
             console.error('支付回调失败:', error);
@@ -561,6 +618,22 @@ window.gameApp = new MajiangApp();
         // 摸牌按钮
         document.getElementById('draw-tile-btn')?.addEventListener('click', () => {
             window.gameApp?.gameManager?.drawTile();
+        });
+
+        // 个人中心按钮 - 跳转到独立页面
+        document.getElementById('profile-btn')?.addEventListener('click', () => {
+            window.location.href = 'profile.html';
+        });
+
+        // 社交功能导航
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const url = btn.getAttribute('data-url');
+                if (url) {
+                    window.location.href = url;
+                }
+            });
         });
 
     document.getElementById('close-create-room')?.addEventListener('click', () => {

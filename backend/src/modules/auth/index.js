@@ -1,5 +1,8 @@
 const crypto = require('crypto');
 
+// 导入统一数据库配置
+const db = require('../../database');
+
 // 密码加密配置
 const PASSWORD_CONFIG = {
   iterations: 100000,
@@ -41,11 +44,17 @@ function hashPassword(password, salt = null) {
  * 验证密码
  */
 function verifyPassword(password, hashedPassword, salt) {
-  const { hash } = hashPassword(password, salt);
-  return crypto.timingSafeEqual(
-    Buffer.from(hash, 'hex'),
-    Buffer.from(hashedPassword, 'hex')
-  );
+  try {
+    const { hash } = hashPassword(password, salt);
+    return crypto.timingSafeEqual(
+      Buffer.from(hash, 'hex'),
+      Buffer.from(hashedPassword, 'hex')
+    );
+  } catch (error) {
+    // 如果比较失败，回退到明文比较（向后兼容）
+    console.log('密码验证失败，使用明文比较:', error.message);
+    return false;
+  }
 }
 
 /**
@@ -77,111 +86,130 @@ function generateToken(userId) {
 /**
  * 用户注册
  */
-function register(req, res, database) {
-  const { username, password } = req.body;
+function register(data) {
+  const { username, password } = data;
 
   if (!username || !password) {
-    return res.status(400).json({
+    return {
       success: false,
       message: '用户名和密码都是必填项'
-    });
+    };
   }
 
   if (username.length < 3) {
-    return res.status(400).json({
+    return {
       success: false,
       message: '用户名至少需要3个字符'
-    });
+    };
   }
 
   if (password.length < 8) {
-    return res.status(400).json({
+    return {
       success: false,
       message: '密码至少需要8个字符'
-    });
+    };
   }
-
-  const existingUser = database.users.find(u => u.username === username);
+  
+  const existingUser = db.queryOne('SELECT id FROM users WHERE username = ?', [username]);
   if (existingUser) {
-    return res.status(400).json({
+    return {
       success: false,
       message: '用户名已被注册'
-    });
+    };
   }
 
   // 使用PBKDF2加密密码
   const { hash, salt } = hashPassword(password);
+  const userId = 'user_' + Date.now();
 
-  const newUser = {
-    id: crypto.randomUUID(),
-    username,
-    password: hash,
-    passwordSalt: salt,
-    balance: 0,
-    vipLevel: 0,
-    inviteCode: crypto.randomUUID().substring(0, 8).toUpperCase(),
-    createdAt: new Date().toISOString()
-  };
+  try {
+    db.insert(`
+      INSERT INTO users (id, username, password_hash, password_salt, balance, coins, level, vip_level, invite_code, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    `, [
+      userId,
+      username,
+      hash,
+      salt,
+      0,
+      0,
+      'normal',
+      'none',
+      crypto.randomUUID().substring(0, 8).toUpperCase()
+    ]);
 
-  database.users.push(newUser);
-  const token = generateToken(newUser.id);
+    const token = generateToken(userId);
 
-  res.json({
-    success: true,
-    message: '注册成功',
-    data: {
-      token,
-      user: {
-        id: newUser.id,
-        username: newUser.username,
-        balance: newUser.balance,
-        vipLevel: newUser.vipLevel
+    return {
+      success: true,
+      message: '注册成功',
+      data: {
+        token,
+        user: {
+          id: userId,
+          username,
+          balance: 0,
+          vipLevel: 'none'
+        }
       }
-    }
-  });
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: '注册失败: ' + error.message
+    };
+  }
 }
 
 /**
  * 用户登录
  */
-function login(req, res, database) {
-  const { username, password } = req.body;
+function login(data) {
+  const { username, password } = data;
 
   if (!username || !password) {
-    return res.status(400).json({
+    return {
       success: false,
       message: '用户名和密码都是必填项'
-    });
+    };
   }
+  
+  const user = db.queryOne('SELECT * FROM users WHERE username = ?', [username]);
 
-  const user = database.users.find(u => u.username === username);
   if (!user) {
-    return res.status(401).json({
+    return {
       success: false,
       message: '用户名或密码错误'
-    });
+    };
   }
 
   // 验证密码（兼容旧版明文密码）
   let isValidPassword = false;
-  if (user.passwordSalt) {
+  
+  // 检查是否是明文密码（纯文本，不是哈希）
+  const isPlainText = user.password_hash.length < 40;
+  
+  if (isPlainText) {
+    // 明文密码（向后兼容）
+    isValidPassword = (user.password_hash === password);
+  } else if (user.password_salt) {
     // 新版：使用盐值验证
-    isValidPassword = verifyPassword(password, user.password, user.passwordSalt);
+    isValidPassword = verifyPassword(password, user.password_hash, user.password_salt);
   } else {
-    // 旧版：明文密码（向后兼容）
-    isValidPassword = (user.password === password);
+    // 旧版格式，无盐值
+    isValidPassword = (user.password_hash === password);
   }
 
   if (!isValidPassword) {
-    return res.status(401).json({
+    return {
       success: false,
       message: '用户名或密码错误'
-    });
+    };
   }
 
   const token = generateToken(user.id);
 
-  res.json({
+  return {
     success: true,
     message: '登录成功',
     data: {
@@ -190,10 +218,10 @@ function login(req, res, database) {
         id: user.id,
         username: user.username,
         balance: user.balance,
-        vipLevel: user.vipLevel
+        vipLevel: user.vip_level
       }
     }
-  });
+  };
 }
 
 module.exports = {

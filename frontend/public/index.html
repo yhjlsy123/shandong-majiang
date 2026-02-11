@@ -61,25 +61,11 @@
                     <h2>用户注册</h2>
                     <form id="registerFormElement">
                         <div class="form-group">
-                            <label for="register-username">用户名称</label>
-                            <input type="text" id="register-username" name="username" required 
-                                   placeholder="请输入用户名（3-20字符）" class="form-input">
-                            <span class="form-error" id="register-username-error"></span>
-                            <span class="form-success" id="register-username-success"></span>
-                        </div>
-                        <div class="form-group">
-                            <label for="register-phone">手机号码 <small style="color: var(--text-muted)">(必填)</small></label>
-                            <input type="tel" id="register-phone" name="phone" required 
-                                   placeholder="请输入11位手机号" class="form-input">
-                            <span class="form-error" id="register-phone-error"></span>
-                            <span class="form-success" id="register-phone-success"></span>
-                        </div>
-                        <div class="form-group">
-                            <label for="register-email">邮箱地址 <small style="color: var(--text-muted)">(选填)</small></label>
-                            <input type="email" id="register-email" name="email" 
-                                   placeholder="请输入邮箱地址" class="form-input">
-                            <span class="form-error" id="register-email-error"></span>
-                            <span class="form-success" id="register-email-success"></span>
+                            <label for="register-account">登录账号 <small style="color: var(--text-muted)">(必填)</small></label>
+                            <input type="text" id="register-account" name="account" required 
+                                   placeholder="请输入手机号或邮箱（3-20字符）" class="form-input">
+                            <span class="form-error" id="register-account-error"></span>
+                            <span class="form-success" id="register-account-success"></span>
                         </div>
                         <div class="form-group">
                             <label for="register-password">登录密码</label>
@@ -186,6 +172,50 @@
                         </button>
                         <button class="btn btn-info btn-lg" id="speech-test-btn">
                             <span>🔊</span> 测试语音
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 社交功能区域 -->
+                <div class="action-section">
+                    <h2>👥 社交中心</h2>
+                    <div class="action-buttons">
+                        <button class="btn btn-secondary btn-lg" onclick="window.location.href='friends.html'">
+                            <span>👫</span> 好友
+                        </button>
+                        <button class="btn btn-secondary btn-lg" onclick="window.location.href='guild.html'">
+                            <span>🏰</span> 公会
+                        </button>
+                        <button class="btn btn-secondary btn-lg" onclick="window.location.href='tournament.html'">
+                            <span>🏆</span> 赛事
+                        </button>
+                        <button class="btn btn-secondary btn-lg" onclick="window.location.href='rankings.html'">
+                            <span>📊</span> 排行榜
+                        </button>
+                        <button class="btn btn-secondary btn-lg" onclick="window.location.href='game-records.html'">
+                            <span>📜</span> 战绩
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 快捷入口区域 -->
+                <div class="action-section">
+                    <h2>🎯 快捷入口</h2>
+                    <div class="action-buttons">
+                        <button class="btn btn-secondary btn-lg" onclick="window.location.href='recharge.html'">
+                            <span>💰</span> 充值中心
+                        </button>
+                        <button class="btn btn-secondary btn-lg" onclick="window.location.href='vip.html'">
+                            <span>👑</span> VIP中心
+                        </button>
+                        <button class="btn btn-secondary btn-lg" onclick="window.location.href='order-history.html'">
+                            <span>📋</span> 订单记录
+                        </button>
+                        <button class="btn btn-secondary btn-lg" onclick="window.location.href='gouji.html'">
+                            <span>🀄</span> 够级游戏
+                        </button>
+                        <button class="btn btn-secondary btn-lg" onclick="window.location.href='mahjong.html'">
+                            <span>🎲</span> 麻将游戏
                         </button>
                     </div>
                 </div>
@@ -324,7 +354,11 @@
         <div class="notification" id="notification"></div>
     </div>
 
+    <!-- Socket.io 客户端库 -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    
     <!-- JavaScript -->
+    <script src="/js/websocket.js"></script>
     <script src="/js/auth.js"></script>
     <script src="/js/speech-service.js"></script>
     <script src="/js/game.js"></script>

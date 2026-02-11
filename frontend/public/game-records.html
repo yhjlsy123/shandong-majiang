@@ -106,16 +106,31 @@
         function loadUserInfo() {
             const saved = localStorage.getItem('userInfo');
             if (saved) {
-                userInfo = JSON.parse(saved);
-                loadGameRecords();
+                try {
+                    // 验证Token是否有效
+                    fetch('/api/auth/me', {
+                        headers: {
+                            'Authorization': 'Bearer ' + JSON.parse(saved).token
+                        }
+                    }).then(res => res.json()).then(data => {
+                        if (data.success) {
+                            userInfo = JSON.parse(saved);
+                            loadGameRecords();
+                        } else {
+                            alert('登录已过期，请重新登录');
+                            window.location.href = 'index.html?redirect=game-records.html';
+                        }
+                    }).catch(() => {
+                        alert('登录已过期，请重新登录');
+                        window.location.href = 'index.html?redirect=game-records.html';
+                    });
+                } catch (e) {
+                    alert('登录已过期，请重新登录');
+                    window.location.href = 'index.html?redirect=game-records.html';
+                }
             } else {
-                document.getElementById('recordsList').innerHTML = `
-                    <div style="text-align: center; padding: 3rem; color: #bdc3c7;">
-                        <i class="fas fa-user" style="font-size: 3rem; margin-bottom: 1rem;"></i>
-                        <p>请先登录查看游戏记录</p>
-                        <a href="login.html" style="color: #ffd700; margin-top: 1rem; display: inline-block;">去登录</a>
-                    </div>
-                `;
+                alert('请先登录后再查看游戏记录');
+                window.location.href = 'index.html?redirect=game-records.html';
             }
         }
 

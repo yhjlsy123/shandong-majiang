@@ -370,7 +370,7 @@ class AuthManager {
 
     // 处理登录 - 支持手机号或邮箱
     async handleLogin() {
-        const account = document.getElementById('login-account').value;
+        const account = document.getElementById('login-account').value.trim();
         const password = document.getElementById('login-password').value;
         const btn = document.getElementById('login-btn');
         const btnText = btn.querySelector('.btn-text');
@@ -379,6 +379,14 @@ class AuthManager {
         // 基本验证
         if (!account || !password) {
             window.gameApp?.showNotification('请填写完整的登录信息', 'error');
+            return;
+        }
+
+        // 验证手机号或邮箱格式
+        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account);
+        const isPhone = /^1[3-9]\d{9}$/.test(account);
+        if (!isEmail && !isPhone) {
+            window.gameApp?.showNotification('请输入有效的手机号或邮箱', 'error');
             return;
         }
 
@@ -402,18 +410,35 @@ class AuthManager {
 
             if (data.success) {
                 // 保存token和用户信息
-                this.token = data.token;
-                this.user = data.user;
+                this.token = data.data.token || data.token;
+                this.user = data.data.user || data.user;
+                
+                // 确保用户信息中包含token
+                if (this.user && !this.user.token) {
+                    this.user.token = this.token;
+                }
+                
                 localStorage.setItem('authToken', this.token);
                 localStorage.setItem('userInfo', JSON.stringify(this.user));
 
-                // 显示游戏界面
-                window.gameApp?.showGameInterface(data.user);
-                
                 // 显示成功消息
                 window.gameApp?.showNotification(data.message || '登录成功！');
+
+                // 检查是否有redirect需要跳转
+                const redirectAfterLogin = sessionStorage.getItem('redirectAfterLogin');
+                if (redirectAfterLogin) {
+                    sessionStorage.removeItem('redirectAfterLogin');
+                    // 延迟跳转
+                    setTimeout(() => {
+                        window.location.href = redirectAfterLogin;
+                    }, 300);
+                    return;
+                }
+
+                // 显示游戏界面
+                window.gameApp?.showGameInterface(this.user);
             } else {
-                window.gameApp?.showNotification(data.error || '登录失败', 'error');
+                window.gameApp?.showNotification(data.message || '登录失败', 'error');
             }
         } catch (error) {
             console.error('登录错误:', error);
@@ -426,30 +451,36 @@ class AuthManager {
         }
     }
 
-    // 处理注册 - 支持手机号和邮箱
+    // 处理注册 - 支持账号和昵称
     async handleRegister() {
-        const username = document.getElementById('register-username').value;
-        const phone = document.getElementById('register-phone').value;
-        const email = document.getElementById('register-email').value;
+        const account = document.getElementById('register-account').value.trim();
+        const nickname = document.getElementById('register-nickname').value.trim();
         const password = document.getElementById('register-password').value;
         const confirmPassword = document.getElementById('register-confirm-password').value;
         const btn = document.getElementById('register-btn');
         const btnText = btn.querySelector('.btn-text');
         const btnLoading = btn.querySelector('.btn-loading');
 
-        // 验证 - 手机号或邮箱至少填一个
-        if (!username || (!phone && !email) || !password || !confirmPassword) {
-            window.gameApp?.showNotification('请填写完整的注册信息', 'error');
+        // 验证 - 账号必填
+        if (!account || account.length < 3) {
+            window.gameApp?.showNotification('账号至少需要3个字符', 'error');
+            return;
+        }
+
+        // 验证 - 昵称必填
+        if (!nickname || nickname.length < 3) {
+            window.gameApp?.showNotification('昵称至少需要3个字符', 'error');
+            return;
+        }
+
+        // 验证密码
+        if (password.length < 8) {
+            window.gameApp?.showNotification('密码至少需要8位', 'error');
             return;
         }
 
         if (password !== confirmPassword) {
             window.gameApp?.showNotification('两次输入的密码不一致', 'error');
-            return;
-        }
-
-        if (password.length < 8) {
-            window.gameApp?.showNotification('密码至少需要8位', 'error');
             return;
         }
 
@@ -466,25 +497,46 @@ class AuthManager {
                 },
                 credentials: 'include',
                 mode: 'cors',
-                body: JSON.stringify({ username, phone, email, password, confirmPassword })
+                body: JSON.stringify({ 
+                    account, 
+                    password, 
+                    nickname 
+                })
             });
 
             const data = await response.json();
 
             if (data.success) {
                 // 保存token和用户信息
-                this.token = data.token;
-                this.user = data.user;
+                this.token = data.data.token || data.token;
+                this.user = data.data.user || data.user;
+                
+                // 确保用户信息中包含token
+                if (this.user && !this.user.token) {
+                    this.user.token = this.token;
+                }
+                
                 localStorage.setItem('authToken', this.token);
                 localStorage.setItem('userInfo', JSON.stringify(this.user));
 
-                // 显示游戏界面
-                window.gameApp?.showGameInterface(data.user);
-                
                 // 显示成功消息
                 window.gameApp?.showNotification(data.message || '注册成功！欢迎来到山东麻将！');
+
+                // 检查是否有redirect需要跳转
+                const redirectAfterLogin = sessionStorage.getItem('redirectAfterLogin');
+                if (redirectAfterLogin) {
+                    sessionStorage.removeItem('redirectAfterLogin');
+                    // 延迟跳转
+                    setTimeout(() => {
+                        window.location.href = redirectAfterLogin;
+                    }, 300);
+                    return;
+                }
+
+                // 显示游戏界面
+                window.gameApp?.showGameInterface(this.user);
             } else {
-                window.gameApp?.showNotification(data.error || '注册失败', 'error');
+                window.gameApp?.showNotification(data.message || '注册失败', 'error');
             }
         } catch (error) {
             console.error('注册错误:', error);

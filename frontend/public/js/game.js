@@ -1,6 +1,9 @@
 // 山东麻将 - 游戏模块
 
+class GameManager {
+    constructor() {
         this.baseURL = '/api/game';
+    }
 
     // 设置事件监听器
     setupEventListeners() {
@@ -108,17 +111,22 @@
     // 摸牌
     async drawTile() {
         try {
-            const response = await fetch('/api/game/draw', { 
+            // 使用正确的API端点 /api/game/mahjong/draw
+            const response = await fetch('/api/game/mahjong/draw', { 
                 method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ gameId: 'default' }),
                 credentials: 'include',
                 mode: 'cors'
             });
             const data = await response.json();
             
             if (data.success) {
-                window.gameApp?.showNotification(`🎴 ${data.data.message}`);
+                window.gameApp?.showNotification(`🎴 ${data.data?.message || '摸牌成功'}`);
                 
-                if (data.data.canWin) {
+                if (data.data?.canWin) {
                     setTimeout(() => {
                         window.gameApp?.showNotification('🎊 恭喜！可以和牌了！');
                     }, 1000);

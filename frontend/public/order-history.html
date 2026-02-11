@@ -122,7 +122,7 @@
                     <div style="text-align: center; padding: 3rem; color: #bdc3c7;">
                         <i class="fas fa-user" style="font-size: 3rem; margin-bottom: 1rem;"></i>
                         <p>请先登录查看充值记录</p>
-                        <a href="login.html" style="color: #ffd700; margin-top: 1rem; display: inline-block;">去登录</a>
+                        <a href="index.html" style="color: #ffd700; margin-top: 1rem; display: inline-block;">去登录</a>
                     </div>
                 `;
             }
@@ -184,6 +184,81 @@
             };
             return texts[status] || status;
         }
+
+        // 导出订单功能
+        async function exportOrders() {
+            try {
+                const response = await fetch(`/api/payment/orders?userId=${userInfo.id}`);
+                const data = await response.json();
+
+                if (data.success && data.data && data.data.orders) {
+                    exportToCSV(data.data.orders);
+                } else {
+                    alert('暂无订单数据可导出');
+                }
+            } catch (error) {
+                console.error('导出订单失败:', error);
+                alert('导出失败，请重试');
+            }
+        }
+
+        function exportToCSV(orders) {
+            // CSV表头
+            const headers = ['订单号', '金额(元)', '金币', '产品', '状态', '创建时间', '支付时间'];
+
+            // CSV数据行
+            const rows = orders.map(order => [
+                order.orderNumber || order.id,
+                order.amount || 0,
+                order.coins || 0,
+                order.productName || '虚拟币',
+                getStatusText(order.status),
+                new Date(order.createdAt || order.created_at).toLocaleString('zh-CN'),
+                order.paidAt || order.paid_at ? new Date(order.paidAt || order.paid_at).toLocaleString('zh-CN') : '-'
+            ]);
+
+            // 添加统计行
+            const totalAmount = orders.reduce((sum, o) => sum + (o.amount || 0), 0);
+            const totalCoins = orders.reduce((sum, o) => sum + (o.coins || 0), 0);
+            rows.push([]);
+            rows.push(['统计', '', '', '', '', '', '']);
+            rows.push(['合计', totalAmount, totalCoins, '', '', '', '']);
+
+            // 生成CSV内容
+            let csvContent = '\uFEFF'; // UTF-8 BOM
+            csvContent += headers.join(',') + '\n';
+            rows.forEach(row => {
+                csvContent += row.map(cell => `"${cell}"`).join(',') + '\n';
+            });
+
+            // 创建下载链接
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `充值记录_${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 添加导出按钮到页面
+        document.addEventListener('DOMContentLoaded', function() {
+            // 在页面加载完成后添加导出按钮
+            setTimeout(() => {
+                const container = document.querySelector('.container');
+                if (container && !document.getElementById('exportBtn')) {
+                    const exportBtn = document.createElement('button');
+                    exportBtn.id = 'exportBtn';
+                    exportBtn.className = 'btn btn-secondary';
+                    exportBtn.style.cssText = 'margin-bottom: 1rem; width: 100%; padding: 12px; border-radius: 10px; background: linear-gradient(135deg, #27ae60, #2ecc71); border: none; color: white; font-weight: 700; cursor: pointer;';
+                    exportBtn.innerHTML = '<i class="fas fa-download"></i> 导出CSV';
+                    exportBtn.onclick = exportOrders;
+                    container.insertBefore(exportBtn, container.firstChild.nextSibling);
+                }
+            }, 500);
+        });
     </script>
 </body>
 </html>
