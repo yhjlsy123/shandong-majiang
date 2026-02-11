@@ -329,23 +329,58 @@
         let currentTab = 'my';
         
         document.addEventListener('DOMContentLoaded', function() {
-            loadGuildData();
+            checkAuthAndLoad();
         });
+
+        // 检查认证状态
+        async function checkAuthAndLoad() {
+            const saved = localStorage.getItem('userInfo');
+            if (!saved) {
+                alert('请先登录后再使用公会功能');
+                window.location.href = 'index.html?redirect=guild.html';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/auth/me', {
+                    headers: {
+                        'Authorization': 'Bearer ' + JSON.parse(saved).token
+                    }
+                });
+                const data = await response.json();
+                
+                if (!data.success) {
+                    alert('登录已过期，请重新登录');
+                    window.location.href = 'index.html?redirect=guild.html';
+                    return;
+                }
+                
+                loadGuildData();
+            } catch (error) {
+                console.error('认证验证失败:', error);
+                alert('登录已过期，请重新登录');
+                window.location.href = 'index.html?redirect=guild.html';
+            }
+        }
         
         async function loadGuildData() {
             try {
+                const saved = localStorage.getItem('userInfo');
+                const token = saved ? JSON.parse(saved).token : null;
+                const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+                
                 // 加载我的公会
-                const myGuildResponse = await fetch('/api/guild/my');
+                const myGuildResponse = await fetch('/api/guild/my', { headers });
                 if (!myGuildResponse.ok) throw new Error('网络请求失败');
                 const myGuildData = await myGuildResponse.json();
 
                 // 加载公会排行
-                const rankResponse = await fetch('/api/guild/list');
+                const rankResponse = await fetch('/api/guild/list', { headers });
                 if (!rankResponse.ok) throw new Error('网络请求失败');
                 const rankData = await rankResponse.json();
 
                 // 加载公会战
-                const warResponse = await fetch('/api/guild/war');
+                const warResponse = await fetch('/api/guild/war', { headers });
                 if (!warResponse.ok) throw new Error('网络请求失败');
                 const warData = await warResponse.json();
 
@@ -389,6 +424,9 @@
                         </div>
                     </div>
                     <div class="guild-actions">
+                        <button class="guild-btn primary" onclick="openGuildChat()">
+                            <i class="fas fa-comments"></i> 聊天
+                        </button>
                         <button class="guild-btn primary" onclick="openGuildManage()">
                             <i class="fas fa-cog"></i> 管理
                         </button>
@@ -513,9 +551,13 @@
             const name = prompt('请输入公会名称:');
             if (name) {
                 try {
+                    const saved = localStorage.getItem('userInfo');
+                    const token = saved ? JSON.parse(saved).token : null;
+                    const headers = token ? { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+
                     const response = await fetch('/api/guild/create', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: headers,
                         body: JSON.stringify({ name })
                     });
                     const data = await response.json();
@@ -531,9 +573,13 @@
         
         async function applyGuild(guildId) {
             try {
+                const saved = localStorage.getItem('userInfo');
+                const token = saved ? JSON.parse(saved).token : null;
+                const headers = token ? { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+
                 const response = await fetch('/api/guild/apply', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: headers,
                     body: JSON.stringify({ guildId })
                 });
                 const data = await response.json();
@@ -557,22 +603,315 @@
             alert('👥 邀请好友功能开发中...');
         }
         
-        function leaveGuild() {
+        async function leaveGuild() {
             if (confirm('确定要离开公会吗？')) {
-                fetch('/api/guild/leave', { method: 'POST' })
-                    .then(r => r.json())
-                    .then(data => {
-                        if (data.success) {
-                            alert('已离开公会');
-                            loadGuildData();
-                        }
-                    });
+                const saved = localStorage.getItem('userInfo');
+                const token = saved ? JSON.parse(saved).token : null;
+                const headers = token ? { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+
+                try {
+                    const response = await fetch('/api/guild/leave', { method: 'POST', headers });
+                    const data = await response.json();
+                    if (data.success) {
+                        alert('已离开公会');
+                        loadGuildData();
+                    }
+                } catch (error) {
+                    console.error('离开公会失败:', error);
+                }
             }
         }
         
         function joinWar() {
             alert('⚔️ 已加入公会战！');
         }
+
+        // 公会聊天功能
+        async function openGuildChat() {
+            try {
+                const saved = localStorage.getItem('userInfo');
+                const token = saved ? JSON.parse(saved).token : null;
+                const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+
+                const response = await fetch('/api/chat/guild/my', { headers });
+                const data = await response.json();
+
+                if (data.success && data.data.hasGuild) {
+                    const chatModal = document.getElementById('guildChatModal');
+                    const guildChatMessages = document.getElementById('guildChatMessages');
+                    const guildName = document.getElementById('guildChatName');
+
+                    guildName.textContent = data.data.guild.name;
+                    guildChatMessages.innerHTML = '<div class="loading">加载中...</div>';
+                    chatModal.style.display = 'flex';
+
+                    loadGuildChatHistory(data.data.guild.id);
+                } else {
+                    alert('您还没有加入公会，无法使用公会聊天');
+                }
+            } catch (error) {
+                console.error('打开公会聊天失败:', error);
+            }
+        }
+
+        async function loadGuildChatHistory(guildId) {
+            try {
+                const saved = localStorage.getItem('userInfo');
+                const token = saved ? JSON.parse(saved).token : null;
+                const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+
+                const response = await fetch(`/api/chat/guild/history?guildId=${encodeURIComponent(guildId)}`, { headers });
+                const data = await response.json();
+
+                if (data.success) {
+                    renderGuildChatMessages(data.data.messages);
+                } else {
+                    document.getElementById('guildChatMessages').innerHTML = '<div class="empty-state">暂无聊天记录</div>';
+                }
+            } catch (error) {
+                console.error('加载公会聊天记录失败:', error);
+                document.getElementById('guildChatMessages').innerHTML = '<div class="empty-state">加载失败</div>';
+            }
+        }
+
+        function renderGuildChatMessages(messages) {
+            const guildChatMessages = document.getElementById('guildChatMessages');
+            if (!messages || messages.length === 0) {
+                guildChatMessages.innerHTML = '<div class="empty-state">开始聊天吧</div>';
+                return;
+            }
+
+            guildChatMessages.innerHTML = messages.map(msg => `
+                <div class="guild-chat-message">
+                    <div class="guild-chat-sender">${escapeHtml(msg.senderUsername)}</div>
+                    <div class="guild-chat-content">${escapeHtml(msg.message)}</div>
+                    <div class="guild-chat-time">${formatTime(msg.createdAt)}</div>
+                </div>
+            `).join('');
+
+            guildChatMessages.scrollTop = guildChatMessages.scrollHeight;
+        }
+
+        async function sendGuildChatMessage() {
+            const messageInput = document.getElementById('guildChatInput');
+            const message = messageInput.value.trim();
+            const guildId = document.getElementById('guildChatId').value;
+
+            if (!message || !guildId) return;
+
+            try {
+                const saved = localStorage.getItem('userInfo');
+                const token = saved ? JSON.parse(saved).token : null;
+                const headers = token ? { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+
+                const response = await fetch('/api/chat/guild/send', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({ guildId, message })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    messageInput.value = '';
+                    loadGuildChatHistory(guildId);
+                } else {
+                    alert('发送失败: ' + data.message);
+                }
+            } catch (error) {
+                console.error('发送公会消息失败:', error);
+                alert('发送失败，请重试');
+            }
+        }
+
+        function closeGuildChatModal() {
+            document.getElementById('guildChatModal').style.display = 'none';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatTime(timeStr) {
+            if (!timeStr) return '';
+            const date = new Date(timeStr);
+            return date.toLocaleString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // 发送消息快捷键
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && document.activeElement.id === 'guildChatInput') {
+                sendGuildChatMessage();
+            }
+            if (e.key === 'Escape') {
+                closeGuildChatModal();
+            }
+        });
     </script>
+
+    <style>
+        /* 公会聊天模态框样式 */
+        .guild-chat-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .guild-chat-modal-content {
+            background: linear-gradient(145deg, #2a2a3e 0%, #1a1a2e 100%);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            height: 70vh;
+            display: flex;
+            flex-direction: column;
+            border: 2px solid rgba(155, 89, 182, 0.5);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .guild-chat-modal-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(155, 89, 182, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(90deg, rgba(155, 89, 182, 0.2), transparent);
+        }
+
+        .guild-chat-modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #9b59b6;
+        }
+
+        .guild-chat-close-btn {
+            background: none;
+            border: none;
+            color: #9b59b6;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .guild-chat-close-btn:hover {
+            transform: rotate(90deg);
+        }
+
+        .guild-chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .guild-chat-message {
+            background: rgba(155, 89, 182, 0.1);
+            padding: 8px 12px;
+            border-radius: 10px;
+            animation: messagePop 0.3s ease-out;
+        }
+
+        @keyframes messagePop {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .guild-chat-sender {
+            font-size: 0.75rem;
+            color: #9b59b6;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .guild-chat-content {
+            color: #ecf0f1;
+            font-size: 0.9rem;
+        }
+
+        .guild-chat-time {
+            font-size: 0.65rem;
+            color: rgba(255, 255, 255, 0.4);
+            text-align: right;
+            margin-top: 3px;
+        }
+
+        .guild-chat-input-area {
+            padding: 15px;
+            border-top: 1px solid rgba(155, 89, 182, 0.3);
+            display: flex;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .guild-chat-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid rgba(155, 89, 182, 0.3);
+            border-radius: 25px;
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .guild-chat-input:focus {
+            border-color: #9b59b6;
+        }
+
+        .guild-chat-send-btn {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .guild-chat-send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(155, 89, 182, 0.4);
+        }
+
+        .guild-chat-messages .empty-state {
+            text-align: center;
+            color: #7f8c8d;
+            padding: 30px;
+        }
+
+        .guild-chat-messages .loading {
+            text-align: center;
+            color: #7f8c8d;
+            padding: 30px;
+        }
+    </style>
+
+    <!-- 公会聊天模态框 -->
+    <div id="guildChatModal" class="guild-chat-modal-overlay">
+        <div class="guild-chat-modal-content">
+            <div class="guild-chat-modal-header">
+                <span class="guild-chat-modal-title">🏰 <span id="guildChatName">公会聊天</span></span>
+                <input type="hidden" id="guildChatId">
+                <button class="guild-chat-close-btn" onclick="closeGuildChatModal()">&times;</button>
+            </div>
+            <div class="guild-chat-messages" id="guildChatMessages">
+                <div class="loading">加载中...</div>
+            </div>
+            <div class="guild-chat-input-area">
+                <input type="text" id="guildChatInput" class="guild-chat-input" placeholder="输入消息..." maxlength="200">
+                <button class="guild-chat-send-btn" onclick="sendGuildChatMessage()">发送</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

@@ -67,10 +67,11 @@
 
                 <div class="payment-details" id="payment-details" style="display: none;">
                     <div class="qr-code-display">
-                        <img id="selected-qr-code" src="" alt="收款码">
+                        <img id="selected-qr-code" src="" alt="收款码" onclick="zoomQRCode()" style="cursor: pointer;" title="点击放大查看">
                         <div class="qr-code-info">
                             <h3 id="qr-code-title">支付宝收款码</h3>
                             <p id="qr-code-description">请使用支付宝扫描二维码完成支付</p>
+                            <p class="qr-hint" style="font-size: 0.85rem; color: #999; margin-top: 8px;">💡 点击图片可放大查看</p>
                             <div class="account-info">
                                 <span id="account-number"></span>
                                 <span id="account-holder"></span>

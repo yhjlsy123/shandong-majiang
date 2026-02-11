@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="/favicon.ico" type="image/x-icon">
     <title>会员中心 - 山东麻将</title>
-    <script src="/styles/tailwind.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -507,6 +506,77 @@
             cursor: not-allowed;
         }
 
+        /* QR码放大弹窗 */
+        .qr-zoom-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 300;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .qr-zoom-modal.show {
+            display: flex;
+        }
+
+        .qr-zoom-content {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            max-width: 90%;
+            max-height: 90%;
+        }
+
+        .qr-zoom-image {
+            width: 300px;
+            height: 300px;
+            margin: 0 auto 1rem;
+        }
+
+        .qr-zoom-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .qr-zoom-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qr-hint {
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 0.5rem;
+        }
+
+        .qr-clickable {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .qr-clickable:hover {
+            transform: scale(1.05);
+        }
+
         /* 通知 */
         .notification {
             position: fixed;
@@ -553,7 +623,7 @@
 <body>
     <!-- 顶部导航 -->
     <div class="top-bar">
-        <a href="game.html" class="back-btn">
+        <a href="index.html" class="back-btn">
             <i class="fas fa-arrow-left"></i>
             返回
         </a>
@@ -618,21 +688,51 @@
         </div>
     </div>
 
-    <!-- 支付弹窗 -->
-    <div class="modal" id="payModal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3 class="modal-title">支付订单</h3>
-                <button class="modal-close" onclick="closePayModal()">&times;</button>
+        // 支付弹窗
+        <div class="modal" id="payModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">支付订单</h3>
+                    <button class="modal-close" onclick="closePayModal()">&times;</button>
+                </div>
+                
+                <!-- 支付方式选择 -->
+                <div class="payment-methods" id="vipPaymentMethods" style="display: flex; gap: 10px; margin-bottom: 15px; justify-content: center;">
+                    <div class="payment-method-card" data-method="alipay" onclick="selectPaymentMethod(this, 'alipay')" style="flex: 1; max-width: 150px; padding: 15px; border: 2px solid rgba(255,255,255,0.1); border-radius: 15px; cursor: pointer; text-align: center; transition: all 0.3s;">
+                        <img src="/alipay.jpg" style="width: 40px; height: 40px; margin-bottom: 8px;" alt="支付宝">
+                        <div style="font-size: 0.9rem; color: #ecf0f1;">支付宝</div>
+                    </div>
+                    <div class="payment-method-card" data-method="wechat" onclick="selectPaymentMethod(this, 'wechat')" style="flex: 1; max-width: 150px; padding: 15px; border: 2px solid rgba(255,255,255,0.1); border-radius: 15px; cursor: pointer; text-align: center; transition: all 0.3s;">
+                        <img src="/wechatpay.jpg" style="width: 40px; height: 40px; margin-bottom: 8px;" alt="微信">
+                        <div style="font-size: 0.9rem; color: #ecf0f1;">微信支付</div>
+                    </div>
+                </div>
+                
+                <div class="qr-container">
+                    <div class="qr-placeholder qr-clickable" id="qrDisplay" onclick="zoomQRCode()">
+                        <img id="qrImage" src="" alt="支付二维码" style="width: 180px; height: 180px; display: none;">
+                        <span id="qrLoading" style="font-size: 3rem;">📱</span>
+                    </div>
+                    <p class="qr-info" id="qrPaymentMethod">请选择支付方式</p>
+                    <p class="qr-hint">点击二维码可放大查看</p>
+                </div>
+                <div class="pay-amount">¥<span id="payAmount">0</span></div>
+                <button class="pay-btn" id="payBtn" onclick="confirmPayment()">
+                    <i class="fas fa-check"></i> 我已支付完成
+                </button>
             </div>
-            <div class="qr-container">
-                <div class="qr-placeholder">📱</div>
-                <p class="qr-info">请使用手机扫码支付</p>
+        </div>
+
+    <!-- QR码放大弹窗 -->
+    <div class="qr-zoom-modal" id="qrZoomModal" onclick="closeQRZoom(event)">
+        <button class="qr-zoom-close" onclick="closeQRZoom()">&times;</button>
+        <div class="qr-zoom-content">
+            <h3 style="color: #333; margin-bottom: 1rem;">扫码支付</h3>
+            <div class="qr-zoom-image">
+                <img id="qrZoomImage" src="" alt="支付二维码放大">
             </div>
-            <div class="pay-amount">¥<span id="payAmount">0</span></div>
-            <button class="pay-btn" id="payBtn" onclick="confirmPayment()">
-                <i class="fas fa-check"></i> 我已支付完成
-            </button>
+            <p style="color: #666; font-size: 1rem;">金额: ¥<span id="zoomPayAmount">0</span></p>
+            <p class="qr-hint">请使用支付宝/微信/QQ扫码支付</p>
         </div>
     </div>
 
@@ -645,6 +745,7 @@
         let currentOrder = null;
         let vipPlans = [];
         let coinPackages = [];
+        let selectedPaymentMethod = null;
 
         // 初始化
         document.addEventListener('DOMContentLoaded', function() {
@@ -723,24 +824,53 @@
         // 加载产品列表
         async function loadProducts() {
             try {
-                // 加载VIP套餐
+                // 加载VIP套餐 - 使用正确的API端点
                 const vipResponse = await fetch('/api/payment/vip-plans');
                 const vipData = await vipResponse.json();
-                if (vipData.success) {
+                if (vipData.success && Array.isArray(vipData.data)) {
                     vipPlans = vipData.data;
-                    renderVipPlans();
+                } else {
+                    // 使用默认数据
+                    vipPlans = [
+                        { id: 'vip_month', name: 'VIP月卡', price: 3000, duration_days: 30, vip_level: 'vip' },
+                        { id: 'vip_quarter', name: 'VIP季卡', price: 8800, duration_days: 90, vip_level: 'vip' },
+                        { id: 'vip_year', name: 'VIP年卡', price: 28800, duration_days: 365, vip_level: 'vip' },
+                        { id: 'svip_month', name: '超级VIP月卡', price: 5000, duration_days: 30, vip_level: 'svip' },
+                        { id: 'svip_quarter', name: '超级VIP季卡', price: 13800, duration_days: 90, vip_level: 'svip' },
+                        { id: 'svip_year', name: '超级VIP年卡', price: 49800, duration_days: 365, vip_level: 'svip' }
+                    ];
                 }
+                renderVipPlans();
 
-                // 加载金币套餐
+                // 加载金币套餐 - 使用正确的API端点
                 const coinResponse = await fetch('/api/payment/coin-packages');
                 const coinData = await coinResponse.json();
-                if (coinData.success) {
+                if (coinData.success && Array.isArray(coinData.data)) {
                     coinPackages = coinData.data;
-                    renderCoinPackages();
+                } else {
+                    // 使用默认数据
+                    coinPackages = [
+                        { id: 'coins_100', name: '100金币', price: 100, coins: 100, bonus: 0 },
+                        { id: 'coins_1000', name: '1000金币', price: 800, coins: 1000, bonus: 50 },
+                        { id: 'coins_5000', name: '5000金币', price: 3800, coins: 5000, bonus: 300 },
+                        { id: 'coins_10000', name: '10000金币', price: 6800, coins: 10000, bonus: 800 }
+                    ];
                 }
+                renderCoinPackages();
             } catch (e) {
                 console.error('加载产品失败:', e);
-                showNotification('加载产品失败', 'error');
+                // 使用默认数据
+                vipPlans = [
+                    { id: 'vip_month', name: 'VIP月卡', price: 3000, duration_days: 30, vip_level: 'vip' },
+                    { id: 'vip_quarter', name: 'VIP季卡', price: 8800, duration_days: 90, vip_level: 'vip' },
+                    { id: 'vip_year', name: 'VIP年卡', price: 28800, duration_days: 365, vip_level: 'vip' }
+                ];
+                coinPackages = [
+                    { id: 'coins_100', name: '100金币', price: 100, coins: 100, bonus: 0 },
+                    { id: 'coins_1000', name: '1000金币', price: 800, coins: 1000, bonus: 50 }
+                ];
+                renderVipPlans();
+                renderCoinPackages();
             }
         }
 
@@ -748,10 +878,9 @@
         function renderVipPlans() {
             const container = document.getElementById('vipPlans');
             container.innerHTML = vipPlans.map((plan, index) => {
-                const isRecommended = (plan.duration_days || plan.duration) >= 90;
+                const isRecommended = plan.duration_days >= 90;
                 const isSvip = plan.vip_level === 'svip';
                 const price = (plan.price / 100).toFixed(2);
-                const duration = plan.duration_days || plan.duration;
 
                 return `
                     <div class="vip-plan ${isSvip ? 'svip-plan' : ''} ${isRecommended ? 'recommended' : ''}">
@@ -761,11 +890,11 @@
                                 <i class="fas ${isSvip ? 'fa-gem' : 'fa-crown'}"></i>
                             </div>
                             <div class="plan-name">${plan.name}</div>
-                            <div class="plan-duration">${duration}天会员权益</div>
+                            <div class="plan-duration">${plan.duration_days}天会员权益</div>
                         </div>
                         <div class="plan-price">
                             <span class="price-amount">¥${price}</span>
-                            <span class="price-unit">/${duration}天</span>
+                            <span class="price-unit">/${plan.duration_days}天</span>
                         </div>
                         <ul class="plan-features">
                             <li><i class="fas fa-check"></i> 创建私密游戏房间</li>
@@ -810,7 +939,7 @@
         async function buyVip(planId, price, planName) {
             if (!userInfo || (!userInfo.id && !localStorage.getItem('guestMode'))) {
                 showNotification('请先登录', 'error');
-                setTimeout(() => window.location.href = 'login.html', 1500);
+                setTimeout(() => window.location.href = 'index.html', 1500);
                 return;
             }
 
@@ -828,7 +957,7 @@
         async function buyCoins(packageId, price, packageName) {
             if (!userInfo || (!userInfo.id && !localStorage.getItem('guestMode'))) {
                 showNotification('请先登录', 'error');
-                setTimeout(() => window.location.href = 'login.html', 1500);
+                setTimeout(() => window.location.href = 'index.html', 1500);
                 return;
             }
 
@@ -845,9 +974,104 @@
         // 打开支付弹窗
         function openPayModal(price, productName) {
             document.getElementById('payAmount').textContent = (price / 100).toFixed(2);
+            document.getElementById('zoomPayAmount').textContent = (price / 100).toFixed(2);
+            
+            // 重置支付方式选择
+            selectedPaymentMethod = null;
+            resetPaymentMethodSelection();
+            
+            // 显示支付方式选择
+            document.getElementById('qrPaymentMethod').textContent = '请选择支付方式';
+            document.getElementById('qrImage').style.display = 'none';
+            document.getElementById('qrLoading').style.display = 'block';
+            document.getElementById('qrLoading').innerHTML = '💳<br><span style="font-size: 0.8rem;">选择支付方式</span>';
+            
             document.getElementById('payModal').classList.add('show');
-            document.getElementById('payBtn').disabled = false;
+            document.getElementById('payBtn').disabled = true;
             document.getElementById('payBtn').innerHTML = '<i class="fas fa-check"></i> 我已支付完成';
+        }
+
+        // 重置支付方式选择样式
+        function resetPaymentMethodSelection() {
+            document.querySelectorAll('#vipPaymentMethods .payment-method-card').forEach(card => {
+                card.style.border = '2px solid rgba(255,255,255,0.1)';
+                card.style.background = 'transparent';
+            });
+        }
+
+        // 选择支付方式
+        function selectPaymentMethod(card, method) {
+            resetPaymentMethodSelection();
+            card.style.border = '#27ae60';
+            card.style.background = 'rgba(39, 174, 96, 0.2)';
+            selectedPaymentMethod = method;
+            
+            // 显示对应的支付二维码
+            generateQRCode(method);
+        }
+
+        // 显示支付二维码
+        function generateQRCode(method) {
+            const qrImage = document.getElementById('qrImage');
+            const qrLoading = document.getElementById('qrLoading');
+            const qrZoomImage = document.getElementById('qrZoomImage');
+            const paymentMethodText = document.getElementById('qrPaymentMethod');
+            
+            // 根据支付方式显示对应的收款码
+            const qrUrls = {
+                'alipay': { 
+                    small: '/alipay.jpg', 
+                    large: '/alipay.jpg',
+                    text: '请使用支付宝扫码支付'
+                },
+                'wechat': { 
+                    small: '/wechatpay.jpg', 
+                    large: '/wechatpay.jpg',
+                    text: '请使用微信扫码支付'
+                }
+            };
+            
+            const qrData = qrUrls[method];
+            if (!qrData) {
+                qrLoading.style.display = 'block';
+                qrLoading.innerHTML = '📱<br><span style="font-size: 0.8rem;">扫码支付</span>';
+                return;
+            }
+            
+            // 显示loading
+            qrImage.style.display = 'none';
+            qrLoading.style.display = 'block';
+            paymentMethodText.textContent = qrData.text;
+            
+            // 预加载图片
+            const img = new Image();
+            img.onload = function() {
+                qrImage.src = qrData.small;
+                qrImage.style.display = 'block';
+                qrLoading.style.display = 'none';
+                qrZoomImage.src = qrData.large;
+            };
+            img.onerror = function() {
+                qrLoading.style.display = 'block';
+                qrLoading.innerHTML = '📱<br><span style="font-size: 0.8rem;">扫码支付</span>';
+            };
+            img.src = qrData.small;
+            
+            // 启用支付按钮
+            document.getElementById('payBtn').disabled = false;
+        }
+
+        // 放大二维码
+        function zoomQRCode() {
+            const qrZoomModal = document.getElementById('qrZoomModal');
+            qrZoomModal.classList.add('show');
+        }
+
+        // 关闭二维码放大弹窗
+        function closeQRZoom(event) {
+            if (!event || event.target === document.getElementById('qrZoomModal') || event.target.classList.contains('qr-zoom-close')) {
+                document.getElementById('qrZoomModal').classList.remove('show');
+            }
         }
 
         // 关闭支付弹窗
@@ -865,7 +1089,7 @@
 
             try {
                 // 创建订单
-                const createResponse = await fetch('/api/payment/create-order', {
+                const createResponse = await fetch('/api/orders/create', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -882,7 +1106,7 @@
                 }
 
                 // 模拟支付
-                const payResponse = await fetch('/api/payment/pay', {
+                const payResponse = await fetch('/api/orders/pay', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({

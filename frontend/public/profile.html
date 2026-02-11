@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="/favicon.ico" type="image/x-icon">
     <title>个人资料 - 山东麻将</title>
-    <script src="/styles/tailwind.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -229,48 +228,6 @@
             cursor: not-allowed;
         }
 
-        /* 快捷功能入口 */
-        .quick-actions {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 0.75rem;
-            margin-top: 1rem;
-        }
-
-        .action-card {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 12px;
-            padding: 1rem 0.5rem;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .action-card:hover {
-            background: rgba(255, 215, 0, 0.1);
-            border-color: var(--gold-color);
-            transform: translateY(-3px);
-            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.2);
-        }
-
-        .action-icon {
-            font-size: 2rem;
-            margin-bottom: 0.5rem;
-        }
-
-        .action-name {
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .action-desc {
-            font-size: 0.75rem;
-            color: var(--text-secondary);
-            margin-top: 0.25rem;
-        }
-
         /* 统计信息 */
         .stats-grid {
             display: grid;
@@ -424,7 +381,7 @@
 <body>
     <!-- 顶部导航 -->
     <div class="top-bar">
-        <a href="game.html" class="back-btn">
+        <a href="index.html" class="back-btn" onclick="returnToPreviousPage()">
             <i class="fas fa-arrow-left"></i>
             返回
         </a>
@@ -468,52 +425,6 @@
             <button class="save-btn" onclick="saveProfile()">
                 <i class="fas fa-save"></i> 保存修改
             </button>
-        </div>
-
-        <!-- 快捷功能入口 -->
-        <div class="form-section">
-            <h3 class="section-title">
-                <i class="fas fa-th-large"></i>
-                快捷功能
-            </h3>
-            
-            <div class="quick-actions">
-                <div class="action-card" onclick="goToRecharge()">
-                    <div class="action-icon">💰</div>
-                    <div class="action-name">充值中心</div>
-                    <div class="action-desc">购买金币</div>
-                </div>
-                
-                <div class="action-card" onclick="goToVIP()">
-                    <div class="action-icon">👑</div>
-                    <div class="action-name">会员中心</div>
-                    <div class="action-desc">升级VIP</div>
-                </div>
-                
-                <div class="action-card" onclick="goToGameRecords()">
-                    <div class="action-icon">📋</div>
-                    <div class="action-name">游戏记录</div>
-                    <div class="action-desc">查看战绩</div>
-                </div>
-                
-                <div class="action-card" onclick="goToOrderHistory()">
-                    <div class="action-icon">📑</div>
-                    <div class="action-name">充值记录</div>
-                    <div class="action-desc">订单查询</div>
-                </div>
-                
-                <div class="action-card" onclick="goToGouji()">
-                    <div class="action-icon">🀄</div>
-                    <div class="action-name">够级游戏</div>
-                    <div class="action-desc">6人对战</div>
-                </div>
-                
-                <div class="action-card" onclick="goToHome()">
-                    <div class="action-icon">🏠</div>
-                    <div class="action-name">返回大厅</div>
-                    <div class="action-desc">开始游戏</div>
-                </div>
-            </div>
         </div>
 
         <!-- 游戏统计 -->
@@ -763,31 +674,6 @@
             notif.textContent = message;
             notif.className = `notification ${type} show`;
             setTimeout(() => notif.classList.remove('show'), 3000);
-        }
-
-        // 快捷功能跳转
-        function goToRecharge() {
-            window.location.href = '/recharge.html';
-        }
-
-        function goToVIP() {
-            window.location.href = '/vip.html';
-        }
-
-        function goToGameRecords() {
-            window.location.href = '/game-records.html';
-        }
-
-        function goToOrderHistory() {
-            window.location.href = '/order-history.html';
-        }
-
-        function goToGouji() {
-            window.location.href = '/gouji.html';
-        }
-
-        function goToHome() {
-            window.location.href = '/';
         }
     </script>
 </body>

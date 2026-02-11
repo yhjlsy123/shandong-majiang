@@ -180,6 +180,11 @@
             margin-bottom: 1rem;
         }
     </style>
+    
+    <!-- Socket.io 客户端库 -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <!-- WebSocket 客户端 -->
+    <script src="/js/websocket.js"></script>
 </head>
 <body>
     <div class="header">
@@ -246,8 +251,42 @@
         let currentTab = 'friends';
         
         document.addEventListener('DOMContentLoaded', function() {
-            loadUserInfo();
+            checkAuthAndLoad();
         });
+
+        // 检查认证状态
+        async function checkAuthAndLoad() {
+            const saved = localStorage.getItem('userInfo');
+            if (!saved) {
+                // 未登录，跳转到登录页
+                alert('请先登录后再使用好友功能');
+                window.location.href = 'index.html?redirect=friends.html';
+                return;
+            }
+            
+            // 验证Token是否有效
+            try {
+                const response = await fetch('/api/auth/me', {
+                    headers: {
+                        'Authorization': 'Bearer ' + JSON.parse(saved).token
+                    }
+                });
+                const data = await response.json();
+                
+                if (!data.success) {
+                    alert('登录已过期，请重新登录');
+                    window.location.href = 'index.html?redirect=friends.html';
+                    return;
+                }
+                
+                userInfo = JSON.parse(saved);
+                loadFriends();
+            } catch (error) {
+                console.error('认证验证失败:', error);
+                alert('登录已过期，请重新登录');
+                window.location.href = 'index.html?redirect=friends.html';
+            }
+        }
         
         function loadUserInfo() {
             const saved = localStorage.getItem('userInfo');
@@ -259,7 +298,12 @@
         
         async function loadFriends() {
             try {
-                const response = await fetch('/api/friends/list');
+                const token = userInfo?.token || JSON.parse(localStorage.getItem('userInfo'))?.token;
+                const response = await fetch('/api/friends/list', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    }
+                });
                 if (!response.ok) throw new Error('网络请求失败');
                 const data = await response.json();
 
@@ -370,7 +414,10 @@
             if (!keyword) return;
             
             try {
-                const response = await fetch(`/api/friends/search?keyword=${encodeURIComponent(keyword)}`);
+                const token = userInfo?.token || JSON.parse(localStorage.getItem('userInfo'))?.token;
+                const response = await fetch(`/api/friends/search?keyword=${encodeURIComponent(keyword)}`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
                 const data = await response.json();
                 
                 if (data.success && data.data) {
@@ -407,9 +454,13 @@
         
         async function addFriend(userId) {
             try {
+                const token = userInfo?.token || JSON.parse(localStorage.getItem('userInfo'))?.token;
                 const response = await fetch('/api/friends/add', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
                     body: JSON.stringify({ userId })
                 });
                 const data = await response.json();
@@ -423,9 +474,13 @@
         
         async function acceptFriend(requestId) {
             try {
+                const token = userInfo?.token || JSON.parse(localStorage.getItem('userInfo'))?.token;
                 const response = await fetch('/api/friends/accept', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
                     body: JSON.stringify({ requestId })
                 });
                 const data = await response.json();
@@ -440,9 +495,13 @@
         
         async function rejectFriend(requestId) {
             try {
+                const token = userInfo?.token || JSON.parse(localStorage.getItem('userInfo'))?.token;
                 const response = await fetch('/api/friends/reject', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
                     body: JSON.stringify({ requestId })
                 });
                 const data = await response.json();
@@ -455,12 +514,289 @@
         }
         
         function openChat(friendId) {
-            alert(`💬 聊天功能开发中...\n\n好友ID: ${friendId}`);
+            // 打开聊天模态框
+            const chatModal = document.getElementById('chatModal');
+            const chatFriendName = document.getElementById('chatFriendName');
+            const chatFriendId = document.getElementById('chatFriendId');
+            const chatMessages = document.getElementById('chatMessages');
+
+            // 获取好友信息
+            const friend = findFriendById(friendId);
+            if (friend) {
+                chatFriendName.textContent = friend.username;
+                chatFriendId.textContent = friendId;
+                chatMessages.innerHTML = '<div class="loading">加载中...</div>';
+                chatModal.style.display = 'flex';
+
+                // 加载聊天历史
+                loadChatHistory(friendId);
+            }
         }
-        
+
+        function findFriendById(friendId) {
+            if (!friendsData || !friendsData.friends) return null;
+            return friendsData.friends.find(f => f.userId === friendId);
+        }
+
+        async function loadChatHistory(friendId) {
+            try {
+                const token = userInfo?.token || JSON.parse(localStorage.getItem('userInfo'))?.token;
+                const response = await fetch(`/api/chat/private/history?friendId=${encodeURIComponent(friendId)}`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    renderChatMessages(data.data.messages);
+                } else {
+                    document.getElementById('chatMessages').innerHTML = '<div class="empty-state">暂无聊天记录</div>';
+                }
+            } catch (error) {
+                console.error('加载聊天记录失败:', error);
+                document.getElementById('chatMessages').innerHTML = '<div class="empty-state">加载失败</div>';
+            }
+        }
+
+        function renderChatMessages(messages) {
+            const chatMessages = document.getElementById('chatMessages');
+            if (!messages || messages.length === 0) {
+                chatMessages.innerHTML = '<div class="empty-state">开始聊天吧</div>';
+                return;
+            }
+
+            chatMessages.innerHTML = messages.map(msg => `
+                <div class="chat-message ${msg.isOwn ? 'own' : 'other'}">
+                    <div class="message-content">${escapeHtml(msg.message)}</div>
+                    <div class="message-time">${formatTime(msg.createdAt)}</div>
+                </div>
+            `).join('');
+
+            // 滚动到底部
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        async function sendChatMessage() {
+            const messageInput = document.getElementById('chatMessageInput');
+            const message = messageInput.value.trim();
+            const friendId = document.getElementById('chatFriendId').textContent;
+
+            if (!message) return;
+
+            try {
+                const response = await fetch('/api/chat/private/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ receiverId: friendId, message })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    messageInput.value = '';
+                    loadChatHistory(friendId);
+                } else {
+                    alert('发送失败: ' + data.message);
+                }
+            } catch (error) {
+                console.error('发送消息失败:', error);
+                alert('发送失败，请重试');
+            }
+        }
+
+        function closeChatModal() {
+            document.getElementById('chatModal').style.display = 'none';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatTime(timeStr) {
+            if (!timeStr) return '';
+            const date = new Date(timeStr);
+            return date.toLocaleString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        }
+
         function inviteToGame(friendId) {
             alert(`🎮 已邀请好友游戏!\n\n好友ID: ${friendId}`);
         }
+
+        // 发送消息快捷键
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && document.activeElement.id === 'chatMessageInput') {
+                sendChatMessage();
+            }
+            if (e.key === 'Escape') {
+                closeChatModal();
+            }
+        });
     </script>
+
+    <style>
+        /* 聊天模态框样式 */
+        .chat-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .chat-modal-content {
+            background: linear-gradient(145deg, #2a2a3e 0%, #1a1a2e 100%);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 450px;
+            height: 70vh;
+            display: flex;
+            flex-direction: column;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .chat-modal-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255, 215, 0, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(90deg, rgba(255, 215, 0, 0.1), transparent);
+        }
+
+        .chat-modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ffd700;
+        }
+
+        .chat-close-btn {
+            background: none;
+            border: none;
+            color: #ffd700;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .chat-close-btn:hover {
+            transform: rotate(90deg);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chat-message {
+            max-width: 75%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            animation: messagePop 0.3s ease-out;
+        }
+
+        @keyframes messagePop {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .chat-message.own {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .chat-message.other {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.1);
+            color: #ecf0f1;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .chat-input-area {
+            padding: 15px;
+            border-top: 1px solid rgba(255, 215, 0, 0.2);
+            display: flex;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 25px;
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input:focus {
+            border-color: #ffd700;
+        }
+
+        .chat-send-btn {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #ffd700, #f39c12);
+            border: none;
+            border-radius: 25px;
+            color: #1a1a2e;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .chat-send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .chat-message .empty-state {
+            text-align: center;
+            color: #7f8c8d;
+            padding: 30px;
+        }
+
+        .chat-message .loading {
+            text-align: center;
+            color: #7f8c8d;
+            padding: 30px;
+        }
+    </style>
+
+    <!-- 聊天模态框 -->
+    <div id="chatModal" class="chat-modal-overlay">
+        <div class="chat-modal-content">
+            <div class="chat-modal-header">
+                <span class="chat-modal-title">💬 <span id="chatFriendName">好友</span></span>
+                <span id="chatFriendId" style="display: none;"></span>
+                <button class="chat-close-btn" onclick="closeChatModal()">&times;</button>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <div class="loading">加载中...</div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chatMessageInput" class="chat-input" placeholder="输入消息..." maxlength="200">
+                <button class="chat-send-btn" onclick="sendChatMessage()">发送</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
