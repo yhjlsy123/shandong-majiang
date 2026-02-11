@@ -1,187 +1,191 @@
-# 🀄 山东麻将游戏系统 - 项目README
+# 🀄 山东麻将游戏系统
 
-## 📋 项目概述
+<div align="center">
 
-山东麻将游戏系统是一个完整的棋牌游戏平台，包含：
+![License](https://img.shields.io/badge/License-MIT-green.svg)
+![Node.js](https://img.shields.io/badge/Node.js-20+-green.svg)
+![Status](https://img.shields.io/badge/Status-Active-green.svg)
+
+**作者**: yhjlsy123
+
+一个完整的棋牌游戏平台，包含够级、麻将等多种游戏。
+
+</div>
+
+## ✨ 功能特性
+
+### 🎮 游戏模块
 - **够级房间** (gouji.html) - 6人扑克游戏
 - **麻将房间** (mahjong.html) - 4人麻将游戏
+- **游戏房间** (game-room.html) - 游戏对战
 
-## ✨ 完成的工作
+### 👥 社交系统
+- **好友系统** (friends.html) - 好友添加、搜索、聊天
+- **公会系统** (guild.html) - 公会创建、公会战、聊天
 
-### 1. UI/UX优化
+### 💰 会员与充值
+- **充值页面** (recharge.html) - 支付宝/微信支付
+- **VIP中心** (vip.html) - VIP会员体系
+- **个人中心** (profile.html) - 用户资料、游戏统计
 
-#### 够级房间 (gouji.html)
-- ✅ 深色主题设计
-- ✅ 玻璃拟态效果 (Glassmorphism)
-- ✅ 13个CSS动画
-- ✅ 6个响应式断点
-- ✅ 完整的交互反馈
+### 📊 数据管理
+- **游戏记录** (game-records.html) - 对局历史
+- **订单历史** (order-history.html) - 充值记录
+- **排行榜** (rankings.html) - 玩家排行
 
-#### 麻将房间 (mahjong.html) - **新建**
-- ✅ 4人游戏布局
-- ✅ 深色主题设计
-- ✅ 9个CSS动画
-- ✅ 3个响应式断点
-- ✅ 基础交互功能
+### 🎯 赛事系统
+- **赛事中心** (tournament.html) - 比赛活动
 
-### 2. 代码质量改进
-
-- ✅ 修复HTML标签不匹配
-- ✅ 修复CSS重复定义
-- ✅ 修复JavaScript内存泄漏
-- ✅ 添加错误处理
-- ✅ 添加空值检查
-- ✅ 优化定时器管理
-
-## 📁 文件结构
+## 📁 项目结构
 
 ```
 shandong-majiang/
 ├── 🎯 核心文件
-│   ├── server.js                    # 游戏服务器 v3.0
-│   ├── database.js                 # 数据库配置
-│   ├── favicon.ico                 # 网站图标
+│   ├── server.js                    # 主服务器 (Express + Socket.IO)
+│   ├── backend/src/server.js        # 模块化后端服务器 v4.0
+│   ├── backend/src/websocket/       # WebSocket实时通信
+│   ├── backend/src/database.js      # 数据库连接
 │   ├── package.json                # 项目配置
-│   ├── Dockerfile                  # Docker配置
-│   └── README.md                   # 本文件
+│   ├── docker-compose.yml          # Docker部署
+│   ├── README.md                   # 本文档
+│   ├── alipay.jpg                  # 支付宝收款码
+│   ├── wechatpay.jpg               # 微信收款码
+│   └── favicon.ico                 # 网站图标
 │
-├── 📁 frontend/                   # 前端应用 ⭐
-│   └── public/                    # 静态资源目录
-│       ├── login.html             # 登录页面
-│       ├── register.html          # 注册页面
-│       ├── game.html             # 游戏大厅
-│       ├── mahjong.html           # 麻将游戏
-│       ├── gouji.html            # 够级游戏
-│       ├── friends.html          # 好友系统
-│       ├── guild.html            # 公会系统
-│       ├── tournament.html        # 赛事系统
-│       ├── rankings.html          # 排行榜
-│       ├── profile.html           # 个人中心
-│       ├── recharge.html         # 充值页面
-│       ├── vip.html              # VIP中心
-│       ├── game-records.html     # 游戏记录
-│       ├── order-history.html    # 订单历史
-│       ├── styles/               # 样式文件
-│       │   └── tailwind.min.js
-│       ├── index.html           # 首页
-│       └── admin.html           # 管理页
+├── 📁 frontend/public/              # 前端静态资源 ⭐
+│   ├── index.html                  # 首页
+│   ├── admin.html                  # 管理后台
+│   │
+│   ├── 🎮 游戏页面
+│   │   ├── game-room.html         # 游戏房间
+│   │   ├── gouji.html             # 够级游戏
+│   │   └── mahjong.html           # 麻将游戏
+│   │
+│   ├── 👥 社交页面
+│   │   ├── friends.html           # 好友系统
+│   │   └── guild.html             # 公会系统
+│   │
+│   ├── 💰 会员页面
+│   │   ├── profile.html           # 个人中心
+│   │   ├── recharge.html          # 充值页面
+│   │   ├── vip.html               # VIP中心
+│   │   ├── game-records.html      # 游戏记录
+│   │   └── order-history.html     # 订单历史
+│   │
+│   ├── 🎯 赛事页面
+│   │   ├── tournament.html        # 赛事中心
+│   │   └── rankings.html          # 排行榜
+│   │
+│   └── 📁 js/                     # 前端脚本
+│       ├── websocket.js           # WebSocket通信
+│       ├── api-client.js          # API客户端
+│       ├── auth.js               # 认证模块
+│       ├── game.js               # 游戏逻辑
+│       ├── recharge.js           # 充值模块
+│       ├── app.js                # 主应用
+│       ├── admin.js              # 管理模块
+│       ├── performance.js        # 性能监控
+│       └── speech-service.js      # 语音服务
 │
-├── 📁 tests/                      # 测试脚本 (已禁用)
-│   ├── automation/               # 自动化测试
-│   ├── manual/                   # 手动测试
-│   └── *.disabled                # 已禁用脚本
+├── 📁 backend/src/                 # 后端源码
+│   ├── server.js                  # 主服务器入口
+│   ├── database.js               # 数据库配置
+│   ├── websocket/service.js      # WebSocket服务
+│   ├── test-db.js               # 数据库测试
+│   │
+│   └── 📁 modules/               # 业务模块
+│       ├── auth/                 # 认证模块
+│       │   ├── index.js
+│       │   └── service.js
+│       │
+│       ├── user/                  # 用户模块
+│       │   └── service.js
+│       │
+│       ├── game/                  # 游戏模块
+│       │   ├── service.js        # 游戏服务
+│       │   ├── gouji/            # 够级游戏
+│       │   │   ├── service.js
+│       │   │   ├── gouji-service.js
+│       │   │   └── gouji-engine.js
+│       │   └── mahjong/          # 麻将游戏
+│       │       └── service.js
+│       │
+│       ├── payment/               # 支付模块
+│       │   └── service.js
+│       │
+│       ├── chat/                 # 聊天模块
+│       │   └── service.js
+│       │
+│       ├── social/               # 社交模块
+│       │   └── service.js
+│       │
+│       ├── data/                 # 数据统计
+│       │   ├── index.js
+│       │   ├── service.js
+│       │   └── test.js
+│       │
+│       ├── db/                   # 数据访问
+│       │   ├── userDAL.js
+│       │   └── orderDAL.js
+│       │
+│       └── upload/               # 文件上传
+│           └── service.js
 │
-├── 📁 docs/                       # 项目文档
-│   ├── reports/                  # 测试报告
-│   └── test/                     # 测试文档
+│   └── 📁 database/             # 数据库
+│       └── init-sqlite.js       # SQLite初始化
 │
-├── 📁 backend/                    # 后端服务
-│   ├── database/                 # 数据库相关
-│   └── src/                      # 后端源码
-│       ├── config/              # 配置
-│       ├── database/            # 数据库
-│       └── modules/             # 业务模块
-│           ├── auth/           # 认证
-│           ├── db/             # 数据访问
-│           ├── game/           # 游戏
-│           ├── payment/        # 支付
-│           └── user/           # 用户
-│
-├── 📁 docker/                    # Docker配置
-├── 📁 monitoring/                # 监控配置
-├── 📁 nginx/                     # Nginx配置
-├── 📁 data/                      # 数据目录
-├── 📁 logs/                      # 日志目录
-├── 📁 uploads/                   # 上传文件
-└── 📁 smart-contract/            # 智能合约
-```
-shandong-majiang/
-├── 🎯 核心文件
-│   ├── server.js                    # 游戏服务器 v3.0
-│   ├── database.js                 # 数据库配置
-│   ├── favicon.ico                 # 网站图标
-│   ├── package.json                # 项目配置
-│   ├── Dockerfile                  # Docker配置
-│   └── README.md                   # 本文件
-│
-├── 🎮 游戏页面 (根目录)
-│   ├── login.html                  # 登录页面
-│   ├── register.html               # 注册页面
-│   ├── game.html                   # 游戏大厅
-│   ├── mahjong.html               # 麻将游戏
-│   ├── gouji.html                 # 够级游戏
-│   ├── friends.html               # 好友系统
-│   ├── guild.html                 # 公会系统
-│   ├── tournament.html            # 赛事系统
-│   ├── rankings.html              # 排行榜
-│   ├── profile.html               # 个人中心
-│   ├── recharge.html              # 充值页面
-│   ├── vip.html                   # VIP中心
-│   ├── game-records.html          # 游戏记录
-│   └── order-history.html         # 订单历史
-│
-├── 📁 tests/                      # 测试脚本 (已禁用)
-│   ├── automation/                # 自动化测试
-│   ├── manual/                    # 手动测试
-│   └── *.disabled                 # 已禁用脚本
-│
-├── 📁 docs/                       # 项目文档
-│   ├── reports/                   # 测试报告
-│   └── test/                      # 测试文档
-│
-├── 📁 backend/                    # 后端服务
-│   ├── database/                  # 数据库相关
-│   └── src/                       # 后端源码
-│       ├── config/                # 配置
-│       ├── database/              # 数据库
-│       └── modules/               # 业务模块
-│           ├── auth/              # 认证
-│           ├── db/                # 数据访问
-│           ├── game/              # 游戏
-│           ├── payment/           # 支付
-│           └── user/              # 用户
-│
-├── 📁 frontend/                   # 前端应用
-│   └── public/                    # 静态资源
-│       ├── index.html
-│       ├── admin.html
-│       └── js/                    # 前端JS
-│
-├── 📁 styles/                     # 样式文件
-│   └── tailwind.min.js
-│
-├── 📁 docker/                     # Docker配置
-├── 📁 monitoring/                 # 监控配置
-├── 📁 nginx/                      # Nginx配置
-├── 📁 data/                       # 数据目录
-├── 📁 logs/                       # 日志目录
-├── 📁 uploads/                    # 上传文件
-└── 📁 smart-contract/             # 智能合约
+├── 📁 docker/                   # Docker配置
+├── 📁 data/                     # 数据目录
+├── 📁 logs/                     # 日志目录
+├── 📁 uploads/                  # 上传文件
+└── 📁 tests/                    # 测试脚本
 ```
 
 ## 🚀 快速开始
 
-### 1. 启动服务器
+### 环境要求
+- Node.js 20+
+- npm 或 pnpm
 
+### 启动方式
+
+**方式一：使用模块化后端**
 ```bash
-cd shandong-majiang
+cd shandong-majiang/backend/src
 node server.js
 ```
 
-### 2. 访问游戏
+**方式二：使用Docker**
+```bash
+docker-compose up -d
+```
 
-- **游戏大厅**: http://localhost:3000/game.html
-- **够级房间**: http://localhost:3000/gouji.html
-- **麻将房间**: http://localhost:3000/mahjong.html
-- **好友系统**: http://localhost:3000/friends.html
-- **公会系统**: http://localhost:3000/guild.html
-- **赛事系统**: http://localhost:3000/tournament.html
-- **排行榜**: http://localhost:3000/rankings.html
-- **个人中心**: http://localhost:3000/profile.html
-- **充值页面**: http://localhost:3000/recharge.html
-- **VIP中心**: http://localhost:3000/vip.html
-- **登录页面**: http://localhost:3000/login.html
-- **注册页面**: http://localhost:3000/register.html
+### 访问地址
+
+| 页面 | 地址 |
+|------|------|
+| 首页 | http://localhost:3000/ |
+| 游戏房间 | http://localhost:3000/game-room.html |
+| 够级游戏 | http://localhost:3000/gouji.html |
+| 麻将游戏 | http://localhost:3000/mahjong.html |
+| 好友系统 | http://localhost:3000/friends.html |
+| 公会系统 | http://localhost:3000/guild.html |
+| 个人中心 | http://localhost:3000/profile.html |
+| 充值页面 | http://localhost:3000/recharge.html |
+| VIP中心 | http://localhost:3000/vip.html |
+| 排行榜 | http://localhost:3000/rankings.html |
+| 赛事中心 | http://localhost:3000/tournament.html |
+
+## 🔧 技术栈
+
+| 类别 | 技术 |
+|------|------|
+| 前端 | HTML5, CSS3, JavaScript, TailwindCSS |
+| 后端 | Node.js, Express, Socket.IO |
+| 数据库 | SQLite, Better-SQLite3 |
+| 认证 | JWT, bcryptjs |
+| 部署 | Docker, Docker Compose |
+| 实时通信 | WebSocket (Socket.IO) |
 
 ## 📱 响应式适配
 
@@ -191,7 +195,6 @@ node server.js
 | 361-480px | 小屏 | 标准布局 |
 | 481-767px | 中屏 | 优化布局 |
 | ≥768px | 大屏 | 完整布局 |
-| 横屏 | 手机/平板 | 左右布局 |
 
 ## 🎨 设计系统
 
@@ -207,63 +210,6 @@ node server.js
 }
 ```
 
-### 主要动画
-- pageLoad - 页面加载
-- slideDown - 下滑显示
-- bounce - 弹跳效果
-- btnPulse - 按钮脉冲
-- fadeIn - 淡入效果
-
-## 📊 测试评分
-
-| 项目 | 评分 |
-|------|------|
-| 代码质量 | 98/100 |
-| UI美观度 | 84/100 |
-| 响应式适配 | 85/100 |
-| 动画流畅度 | 90/100 |
-| 功能完整性 | 90/100 |
-
-**综合评分**: 89/100 (良好-优秀)
-
-## 🧪 测试清单
-
-### 基础测试
-- [ ] 页面加载正常
-- [ ] 深色主题显示正确
-- [ ] 动画流畅无卡顿
-- [ ] 无控制台错误
-
-### 功能测试
-- [ ] 卡牌选择/取消
-- [ ] 按钮点击响应
-- [ ] 工具栏功能
-- [ ] 通知显示
-
-### 响应式测试
-- [ ] 横屏模式
-- [ ] 竖屏模式
-- [ ] 超小屏幕
-
-## 🔧 技术栈
-
-- **HTML5** - 结构
-- **CSS3** - 样式和动画
-- **JavaScript** - 交互逻辑
-- **Node.js** - 后端服务
-
-## 📝 文档
-
-项目文档已整理到 `docs/` 目录：
-- `docs/reports/` - 测试报告和项目文档
-- `docs/test/` - 测试相关文档
-
-测试脚本已移至 `tests/` 目录并禁用。
-
-## 🤝 贡献者
-
-**作者**: yhjlsy123
-
 ## 💰 打赏支持
 
 如果这个项目对您有帮助，欢迎打赏支持！
@@ -272,7 +218,11 @@ node server.js
 |--------|----------|
 | ![支付宝](alipay.jpg) | ![微信支付](wechatpay.jpg) |
 
+## 📄 许可证
+
+MIT License
+
 ---
 
-**项目状态**: ✅ 完成  
+**项目状态**: ✅ 完成
 **最后更新**: 2026年2月11日
