@@ -205,10 +205,14 @@
         <!-- Tab切换 -->
         <div class="tabs">
             <div class="tab active" onclick="switchTab('friends', this)">
-                <i class="fas fa-users"></i> 好友列表
+                <i class="fas fa-users"></i> 好友
+            </div>
+            <div class="tab" onclick="switchTab('recent', this)">
+                <i class="fas fa-comments"></i> 消息
+                <span id="unreadCount" style="background: #e74c3c; color: white; padding: 0.1rem 0.4rem; border-radius: 10px; font-size: 0.7rem; margin-left: 0.25rem; display: none;">0</span>
             </div>
             <div class="tab" onclick="switchTab('pending', this)">
-                <i class="fas fa-user-clock"></i> 待处理
+                <i class="fas fa-user-clock"></i> 请求
                 <span id="pendingCount" style="background: #e74c3c; color: white; padding: 0.1rem 0.4rem; border-radius: 10px; font-size: 0.7rem; margin-left: 0.25rem;">1</span>
             </div>
         </div>
@@ -226,6 +230,14 @@
                 离线好友 (<span id="offlineCount">0</span>)
             </div>
             <div id="offlineFriends"></div>
+        </div>
+        
+        <!-- 最近消息 -->
+        <div id="recentTab" style="display: none;">
+            <div class="section-title">
+                <i class="fas fa-comments"></i> 最近消息
+            </div>
+            <div id="recentChatsList"></div>
         </div>
         
         <!-- 待处理请求 -->
@@ -313,6 +325,10 @@
                 } else {
                     showEmptyState();
                 }
+                
+                // 同时加载未读消息数和最近聊天
+                loadUnreadCount();
+                loadRecentChats();
             } catch (error) {
                 console.error('加载好友列表失败:', error);
                 showEmptyState();
@@ -352,16 +368,16 @@
         function createFriendCard(friend, isOnline) {
             return `
                 <div class="friend-card">
-                    <div class="avatar">${friend.avatar}</div>
+                    <div class="avatar">${friend.avatar || '👤'}</div>
                     <div class="friend-info">
-                        <div class="friend-name">${friend.nickname}</div>
-                        <div class="friend-level">等级 ${friend.level} · ${isOnline ? '在线' : '离线'}</div>
+                        <div class="friend-name">${friend.nickname || friend.username}</div>
+                        <div class="friend-level">等级 ${friend.level || 1} · ${isOnline ? '在线' : '离线'}</div>
                     </div>
                     <div class="online-badge ${isOnline ? '' : 'offline-badge'}"></div>
-                    <button class="action-btn chat" onclick="openChat('${friend.id}')">
+                    <button class="action-btn chat" onclick="openChat('${friend.userId || friend.id}')">
                         <i class="fas fa-comment"></i>
                     </button>
-                    <button class="action-btn invite" onclick="inviteToGame('${friend.id}')">
+                    <button class="action-btn invite" onclick="inviteToGame('${friend.userId || friend.id}')">
                         <i class="fas fa-gamepad"></i>
                     </button>
                 </div>
@@ -371,12 +387,12 @@
         function createPendingCard(request) {
             return `
                 <div class="friend-card pending-card">
-                    <div class="avatar small">${request.avatar}</div>
+                    <div class="avatar small">${request.avatar || '👤'}</div>
                     <div class="friend-info">
-                        <div class="friend-name">${request.nickname}</div>
-                        <div class="friend-level">等级 ${request.level}</div>
+                        <div class="friend-name">${request.nickname || request.username}</div>
+                        <div class="friend-level">等级 ${request.level || 1}</div>
                         <div style="font-size: 0.8rem; color: #f39c12; margin-top: 0.25rem;">
-                            <i class="fas fa-info-circle"></i> ${request.message}
+                            <i class="fas fa-info-circle"></i> ${request.message || '请求加您为好友'}
                         </div>
                     </div>
                     <button class="action-btn accept" onclick="acceptFriend('${request.id}')">
@@ -398,15 +414,26 @@
                 document.querySelector('.tab').classList.add('active');
             }
 
+            document.getElementById('friendsTab').style.display = 'none';
+            document.getElementById('recentTab').style.display = 'none';
+            document.getElementById('pendingTab').style.display = 'none';
+            document.getElementById('searchResults').style.display = 'none';
+
             if (tab === 'friends') {
                 document.getElementById('friendsTab').style.display = 'block';
-                document.getElementById('pendingTab').style.display = 'none';
-                document.getElementById('searchResults').style.display = 'none';
-            } else {
-                document.getElementById('friendsTab').style.display = 'none';
+            } else if (tab === 'recent') {
+                document.getElementById('recentTab').style.display = 'block';
+                loadRecentChats();
+            } else if (tab === 'pending') {
                 document.getElementById('pendingTab').style.display = 'block';
-                document.getElementById('searchResults').style.display = 'none';
             }
+        }
+        
+        function showSearchResults() {
+            document.getElementById('friendsTab').style.display = 'none';
+            document.getElementById('recentTab').style.display = 'none';
+            document.getElementById('pendingTab').style.display = 'none';
+            document.getElementById('searchResults').style.display = 'block';
         }
         
         async function searchUser() {
@@ -421,14 +448,12 @@
                 const data = await response.json();
                 
                 if (data.success && data.data) {
-                    document.getElementById('friendsTab').style.display = 'none';
-                    document.getElementById('pendingTab').style.display = 'none';
-                    document.getElementById('searchResults').style.display = 'block';
+                    showSearchResults();
                     
                     if (data.data.users && data.data.users.length > 0) {
                         document.getElementById('searchResultsList').innerHTML = data.data.users.map(user => `
                             <div class="friend-card">
-                                <div class="avatar small">${user.avatar}</div>
+                                <div class="avatar small">${user.avatar || '👤'}</div>
                                 <div class="friend-info">
                                     <div class="friend-name">${user.nickname}</div>
                                     <div class="friend-level">等级 ${user.level}</div>
@@ -523,13 +548,15 @@
             // 获取好友信息
             const friend = findFriendById(friendId);
             if (friend) {
-                chatFriendName.textContent = friend.username;
+                chatFriendName.textContent = friend.nickname || friend.username;
                 chatFriendId.textContent = friendId;
                 chatMessages.innerHTML = '<div class="loading">加载中...</div>';
                 chatModal.style.display = 'flex';
 
                 // 加载聊天历史
                 loadChatHistory(friendId);
+                // 标记消息已读
+                markMessagesAsRead(friendId);
             }
         }
 
@@ -557,6 +584,69 @@
             }
         }
 
+        // 加载未读消息数量
+        async function loadUnreadCount() {
+            try {
+                const token = userInfo?.token || JSON.parse(localStorage.getItem('userInfo'))?.token;
+                const response = await fetch('/api/chat/private/unread', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await response.json();
+                const unreadBadge = document.getElementById('unreadCount');
+                if (data.success) {
+                    if (data.data.unread > 0) {
+                        unreadBadge.textContent = data.data.unread;
+                        unreadBadge.style.display = 'inline-block';
+                    } else {
+                        unreadBadge.style.display = 'none';
+                    }
+                }
+            } catch (error) {
+                console.error('加载未读消息数失败:', error);
+            }
+        }
+
+        // 加载最近聊天列表
+        async function loadRecentChats() {
+            try {
+                const token = userInfo?.token || JSON.parse(localStorage.getItem('userInfo'))?.token;
+                const response = await fetch('/api/chat/private/recent', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await response.json();
+
+                if (data.success && data.data.chats) {
+                    renderRecentChats(data.data.chats);
+                }
+            } catch (error) {
+                console.error('加载最近聊天失败:', error);
+            }
+        }
+
+        function renderRecentChats(chats) {
+            const recentChatsContainer = document.getElementById('recentChatsList');
+            if (!chats || chats.length === 0) {
+                recentChatsContainer.innerHTML = '<div class="empty-state"><i class="fas fa-comments"></i><p>暂无最近聊天</p></div>';
+                return;
+            }
+
+            recentChatsContainer.innerHTML = chats.map(chat => `
+                <div class="friend-card" onclick="openChat('${chat.friendId}')" style="cursor: pointer;">
+                    <div class="avatar">${chat.avatar || '👤'}</div>
+                    <div class="friend-info">
+                        <div class="friend-name">${chat.nickname}</div>
+                        <div class="friend-level" style="font-size: 0.8rem; color: #7f8c8d;">
+                            ${chat.lastMessage.length > 20 ? chat.lastMessage.substring(0, 20) + '...' : chat.lastMessage}
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 0.7rem; color: #7f8c8d;">${formatTime(chat.lastTime)}</div>
+                        ${chat.unread > 0 ? `<span style="background: #e74c3c; color: white; padding: 0.1rem 0.4rem; border-radius: 10px; font-size: 0.7rem;">${chat.unread}</span>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
         function renderChatMessages(messages) {
             const chatMessages = document.getElementById('chatMessages');
             if (!messages || messages.length === 0) {
@@ -566,8 +656,12 @@
 
             chatMessages.innerHTML = messages.map(msg => `
                 <div class="chat-message ${msg.isOwn ? 'own' : 'other'}">
-                    <div class="message-content">${escapeHtml(msg.message)}</div>
-                    <div class="message-time">${formatTime(msg.createdAt)}</div>
+                    ${!msg.isOwn ? `<div class="message-avatar">${msg.senderAvatar || '👤'}</div>` : ''}
+                    <div class="message-body">
+                        ${!msg.isOwn ? `<div class="message-sender">${msg.senderName || '好友'}</div>` : ''}
+                        <div class="message-content">${escapeHtml(msg.message)}</div>
+                        <div class="message-time">${formatTime(msg.createdAt)}</div>
+                    </div>
                 </div>
             `).join('');
 
@@ -583,9 +677,13 @@
             if (!message) return;
 
             try {
+                const token = userInfo?.token || JSON.parse(localStorage.getItem('userInfo'))?.token;
                 const response = await fetch('/api/chat/private/send', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
                     body: JSON.stringify({ receiverId: friendId, message })
                 });
 
@@ -593,12 +691,32 @@
                 if (data.success) {
                     messageInput.value = '';
                     loadChatHistory(friendId);
+                    // 标记消息已读
+                    markMessagesAsRead(friendId);
                 } else {
                     alert('发送失败: ' + data.message);
                 }
             } catch (error) {
                 console.error('发送消息失败:', error);
                 alert('发送失败，请重试');
+            }
+        }
+
+        async function markMessagesAsRead(friendId) {
+            try {
+                const token = userInfo?.token || JSON.parse(localStorage.getItem('userInfo'))?.token;
+                await fetch('/api/chat/private/read', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ friendId })
+                });
+                // 刷新未读计数
+                loadUnreadCount();
+            } catch (error) {
+                console.error('标记消息已读失败:', error);
             }
         }
 
@@ -696,10 +814,12 @@
         }
 
         .chat-message {
-            max-width: 75%;
+            max-width: 80%;
             padding: 10px 15px;
             border-radius: 15px;
             animation: messagePop 0.3s ease-out;
+            display: flex;
+            gap: 10px;
         }
 
         @keyframes messagePop {
@@ -712,6 +832,7 @@
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border-bottom-right-radius: 5px;
+            flex-direction: row-reverse;
         }
 
         .chat-message.other {
@@ -721,11 +842,38 @@
             border-bottom-left-radius: 5px;
         }
 
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .message-body {
+            flex: 1;
+        }
+
+        .message-sender {
+            font-size: 0.75rem;
+            color: #ffd700;
+            margin-bottom: 4px;
+        }
+
         .message-time {
-            font-size: 0.7rem;
-            opacity: 0.7;
-            margin-top: 5px;
+            font-size: 0.65rem;
+            opacity: 0.6;
+            margin-top: 4px;
             text-align: right;
+        }
+
+        .chat-message.own .message-time {
+            text-align: left;
+            opacity: 0.7;
         }
 
         .chat-input-area {
