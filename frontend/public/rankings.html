@@ -236,12 +236,22 @@
                 if (!response.ok) throw new Error('网络请求失败');
                 const data = await response.json();
 
+                // Handle API response: data.data could be array or {rankings: [...]}
+                let rankings = [];
                 if (data.success && data.data) {
-                    rankingsData = data.data;
-                    renderRankings();
-                } else {
-                    showEmptyState();
+                    if (Array.isArray(data.data)) {
+                        rankings = data.data;
+                    } else if (Array.isArray(data.data.rankings)) {
+                        rankings = data.data.rankings;
+                    }
+                    
+                    if (rankings.length > 0) {
+                        rankingsData = { rankings };
+                        renderRankings();
+                        return;
+                    }
                 }
+                showEmptyState();
             } catch (error) {
                 console.error('加载排行榜失败:', error);
                 showEmptyState();
@@ -253,7 +263,7 @@
         }
         
         function renderRankings() {
-            if (!rankingsData || !rankingsData.rankings) {
+            if (!rankingsData || !rankingsData.rankings || rankingsData.rankings.length === 0) {
                 document.getElementById('rankingList').innerHTML = '<div class="empty-state"><i class="fas fa-list"></i><p>暂无排行数据</p></div>';
                 return;
             }
@@ -263,17 +273,18 @@
                 const rank = index + 1;
                 const rankClass = rank <= 3 ? `rank-${rank}` : '';
                 const cardClass = rank <= 3 ? 'top-3' : '';
+                const nickname = user.nickname || user.username || '玩家';
                 
                 return `
                     <div class="ranking-card ${cardClass}">
                         <div class="ranking-rank ${rankClass}">${rank}</div>
-                        <div class="user-avatar">${user.avatar}</div>
+                        <div class="user-avatar">${user.avatar || '👤'}</div>
                         <div class="user-info">
-                            <div class="user-name">${user.nickname}</div>
-                            <div class="user-level">${currentTab === 'wins' ? `${user.value} 胜场` : ''}</div>
+                            <div class="user-name">${nickname}</div>
+                            <div class="user-level">${currentTab === 'wins' ? `${user.value || user.wins || 0} 胜场` : ''}</div>
                         </div>
                         <div class="user-value">
-                            <div class="value-number">${user.value.toLocaleString()}</div>
+                            <div class="value-number">${(user.value || user.balance || user.wins || 0).toLocaleString()}</div>
                             <div class="value-label">${tabConfig[currentTab].valueLabel}</div>
                         </div>
                     </div>

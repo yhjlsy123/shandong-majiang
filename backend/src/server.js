@@ -949,6 +949,20 @@ const server = http.createServer((req, res) => {
             return;
         }
 
+        if (pathname === '/api/friends/search' && method === 'GET') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            try {
+                const keyword = query.keyword || '';
+                const limit = parseInt(query.limit) || 20;
+                const result = socialService.searchUsers(keyword, limit);
+                sendJson(res, 200, result);
+            } catch (e) {
+                sendError(res, e.message);
+            }
+            return;
+        }
+
         if (pathname === '/api/friends/add' && method === 'POST') {
             const userId = authenticate(req, res);
             if (!userId) return;
@@ -1557,6 +1571,22 @@ const server = http.createServer((req, res) => {
             return;
         }
 
+        // ===== 用户资料更新API =====
+        if (pathname === '/api/user/updateProfile' && method === 'POST') {
+            const userId = authenticate(req, res);
+            if (!userId) return;
+            parseBody(req, async (body) => {
+                try {
+                    const { nickname, avatar } = body;
+                    const result = authService.updateUserProfile(userId, { nickname, avatar });
+                    sendJson(res, 200, result);
+                } catch (e) {
+                    sendError(res, e.message);
+                }
+            });
+            return;
+        }
+
         // ===== 排行榜API =====
         if (pathname === '/api/rankings/wealth' && method === 'GET') {
             try {
@@ -1592,28 +1622,18 @@ const server = http.createServer((req, res) => {
         // 排行榜 - 胜场榜
         if (pathname === '/api/rankings/wins' && method === 'GET') {
             try {
-                const db = database.getDatabase();
-                const rankings = db.prepare(`
-                    SELECT id, username, nickname, avatar, games_won as wins, win_rate as winRate
-                    FROM users
-                    WHERE games_won > 0
-                    ORDER BY games_won DESC
-                    LIMIT ?
-                `).all(parseInt(query.limit) || 100);
-                
+                const result = dataService.getWinRateLeaderboard(null, parseInt(query.limit) || 100);
                 sendJson(res, 200, {
                     success: true,
-                    data: {
-                        rankings: rankings.map((r, i) => ({
-                            rank: i + 1,
-                            userId: r.id,
-                            username: r.username,
-                            nickname: r.nickname,
-                            avatar: r.avatar,
-                            value: r.wins,
-                            winRate: r.winRate
-                        }))
-                    }
+                    data: result.data.map((r, i) => ({
+                        rank: i + 1,
+                        userId: r.userId,
+                        username: r.username,
+                        nickname: r.username,
+                        avatar: r.avatar,
+                        value: r.winCount,
+                        winRate: r.winRate
+                    }))
                 });
             } catch (e) {
                 sendError(res, e.message);
@@ -1624,28 +1644,19 @@ const server = http.createServer((req, res) => {
         // 排行榜 - 等级榜
         if (pathname === '/api/rankings/level' && method === 'GET') {
             try {
-                const db = database.getDatabase();
-                const rankings = db.prepare(`
-                    SELECT id, username, nickname, avatar, level, experience as exp
-                    FROM users
-                    WHERE level > 0
-                    ORDER BY level DESC, experience DESC
-                    LIMIT ?
-                `).all(parseInt(query.limit) || 100);
-                
+                // 使用场次排行榜作为等级榜
+                const result = dataService.getGamesPlayedLeaderboard(null, parseInt(query.limit) || 100);
                 sendJson(res, 200, {
                     success: true,
-                    data: {
-                        rankings: rankings.map((r, i) => ({
-                            rank: i + 1,
-                            userId: r.id,
-                            username: r.username,
-                            nickname: r.nickname,
-                            avatar: r.avatar,
-                            value: r.level,
-                            exp: r.exp
-                        }))
-                    }
+                    data: result.data.map((r, i) => ({
+                        rank: i + 1,
+                        userId: r.userId,
+                        username: r.username,
+                        nickname: r.username,
+                        avatar: r.avatar,
+                        value: r.totalGames,
+                        exp: r.totalGames
+                    }))
                 });
             } catch (e) {
                 sendError(res, e.message);

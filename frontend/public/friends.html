@@ -144,10 +144,21 @@
         .search-input {
             flex: 1;
             padding: 0.75rem 1rem;
-            border: 1px solid rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
             border-radius: 10px;
-            background: rgba(255,255,255,0.05);
-            color: white;
+            background: rgba(255,255,255,0.1);
+            color: #ffffff !important;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+        .search-input:focus {
+            border-color: #ffd700;
+            background: rgba(255,255,255,0.15);
+            box-shadow: 0 0 10px rgba(255,215,0,0.3);
+        }
+        .search-input::placeholder {
+            color: rgba(255,255,255,0.5);
         }
         .search-btn {
             padding: 0.75rem 1.5rem;
@@ -157,6 +168,25 @@
             color: #1a1a2e;
             font-weight: 700;
             cursor: pointer;
+        }
+        .clear-btn {
+            padding: 0.5rem 0.8rem;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            color: #bdc3c7;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .clear-btn:hover {
+            background: rgba(231,76,60,0.2);
+            color: #e74c3c;
+        }
+        .search-box {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            position: relative;
         }
         .section-title {
             font-size: 1.1rem;
@@ -179,6 +209,12 @@
             font-size: 3rem;
             margin-bottom: 1rem;
         }
+        .search-results-container {
+            display: block;
+        }
+        .search-results-container.hidden {
+            display: none !important;
+        }
     </style>
     
     <!-- Socket.io 客户端库 -->
@@ -198,8 +234,9 @@
     <div class="container">
         <!-- 搜索框 -->
         <div class="search-box">
-            <input type="text" class="search-input" id="searchInput" placeholder="🔍 输入昵称搜索好友...">
+            <input type="text" class="search-input" id="searchInput" placeholder="🔍 输入昵称搜索好友..." onkeypress="if(event.key==='Enter')searchUser()">
             <button class="search-btn" onclick="searchUser()">搜索</button>
+            <button class="clear-btn" onclick="clearSearch()" style="display:none;" id="clearSearchBtn">✕</button>
         </div>
         
         <!-- Tab切换 -->
@@ -434,6 +471,16 @@
             document.getElementById('recentTab').style.display = 'none';
             document.getElementById('pendingTab').style.display = 'none';
             document.getElementById('searchResults').style.display = 'block';
+            document.getElementById('clearSearchBtn').style.display = 'inline-flex';
+        }
+        
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('friendsTab').style.display = 'block';
+            document.getElementById('recentTab').style.display = 'none';
+            document.getElementById('pendingTab').style.display = 'none';
+            document.getElementById('searchResults').style.display = 'none';
+            document.getElementById('clearSearchBtn').style.display = 'none';
         }
         
         async function searchUser() {
@@ -447,33 +494,45 @@
                 });
                 const data = await response.json();
                 
-                if (data.success && data.data) {
+                console.log('Search response:', data); // Debug log
+                
+                if (data.success && data.data && data.data.users) {
                     showSearchResults();
                     
-                    if (data.data.users && data.data.users.length > 0) {
+                    if (data.data.users.length > 0) {
                         document.getElementById('searchResultsList').innerHTML = data.data.users.map(user => `
                             <div class="friend-card">
                                 <div class="avatar small">${user.avatar || '👤'}</div>
                                 <div class="friend-info">
-                                    <div class="friend-name">${user.nickname}</div>
-                                    <div class="friend-level">等级 ${user.level}</div>
+                                    <div class="friend-name">${user.nickname || user.username}</div>
+                                    <div class="friend-level">等级 ${user.level || 1}</div>
                                 </div>
                                 <button class="action-btn invite" onclick="addFriend('${user.id}')">
                                     <i class="fas fa-user-plus"></i> 添加
                                 </button>
                             </div>
                         `).join('');
-                    } else {
-                        document.getElementById('searchResultsList').innerHTML = `
-                            <div class="empty-state">
-                                <i class="fas fa-search"></i>
-                                <p>未找到用户</p>
-                            </div>
-                        `;
+                        return;
                     }
                 }
+                
+                // Show empty state for no results or errors
+                showSearchResults();
+                document.getElementById('searchResultsList').innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <p>${data.message || '未找到用户'}</p>
+                    </div>
+                `;
             } catch (error) {
                 console.error('搜索用户失败:', error);
+                showSearchResults();
+                document.getElementById('searchResultsList').innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>搜索失败，请重试</p>
+                    </div>
+                `;
             }
         }
         

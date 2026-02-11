@@ -138,9 +138,12 @@
             try {
                 const response = await fetch(`/api/user/gameRecords?userId=${userInfo.id}`);
                 const data = await response.json();
-                
-                if (data.success && data.data && data.data.length > 0) {
-                    renderRecords(data.data);
+
+                // API 返回格式: { success: true, data: { records: [...], pagination: {...} } }
+                const records = data.success && data.data && data.data.records ? data.data.records : [];
+
+                if (records.length > 0) {
+                    renderRecords(records);
                 } else {
                     document.getElementById('recordsList').innerHTML = `
                         <div style="text-align: center; padding: 3rem; color: #bdc3c7;">
@@ -166,9 +169,9 @@
                 <div class="record-card">
                     <div class="record-header">
                         <span class="record-game">
-                            ${record.game_type === 'gouji' ? '🀄 山东够级' : '🎴 山东麻将'}
+                            ${record.gameType === 'gouji' ? '🀄 山东够级' : '🎴 山东麻将'}
                         </span>
-                        <span class="record-date">${new Date(record.created_at).toLocaleString()}</span>
+                        <span class="record-date">${new Date(record.playedAt).toLocaleString()}</span>
                     </div>
                     <div class="record-result">
                         <span class="result-item">

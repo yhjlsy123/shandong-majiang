@@ -152,6 +152,7 @@ class ChatService {
                     messages: messages.reverse().map(m => ({
                         id: m.id,
                         senderId: m.sender_id,
+                        senderName: m.sender_username,
                         senderUsername: m.sender_username,
                         senderAvatar: m.sender_avatar,
                         receiverId: m.receiver_id,
@@ -209,6 +210,7 @@ class ChatService {
                 data: recentChats.map(chat => ({
                     friendId: chat.friend_id,
                     friendUsername: chat.friend_username,
+                    nickname: chat.friend_username,  // 兼容前端期望
                     friendAvatar: chat.friend_avatar,
                     friendStatus: chat.friend_status,
                     lastMessage: chat.last_message,

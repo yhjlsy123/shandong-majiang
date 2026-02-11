@@ -197,6 +197,186 @@
             margin-bottom: 1rem;
             color: #e74c3c;
         }
+        
+        /* 赛事详情弹窗 */
+        .tournament-detail-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .tournament-detail-modal-content {
+            background: linear-gradient(145deg, #2a2a3e 0%, #1a1a2e 100%);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 2px solid rgba(231, 76, 60, 0.5);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .tournament-detail-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(231, 76, 60, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: linear-gradient(90deg, rgba(231, 76, 60, 0.2), transparent);
+        }
+
+        .tournament-detail-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+
+        .tournament-detail-info h3 {
+            color: #ffd700;
+            margin-bottom: 5px;
+        }
+
+        .tournament-detail-info p {
+            color: #7f8c8d;
+            font-size: 0.85rem;
+        }
+
+        .tournament-detail-close {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: #e74c3c;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .tournament-detail-body {
+            padding: 20px;
+        }
+
+        .tournament-rules {
+            background: rgba(231, 76, 60, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .tournament-rules h4 {
+            color: #e74c3c;
+            margin-bottom: 10px;
+        }
+
+        .tournament-rules ul {
+            margin: 0;
+            padding-left: 20px;
+            color: #bdc3c7;
+            font-size: 0.9rem;
+        }
+
+        .tournament-rules li {
+            margin-bottom: 5px;
+        }
+
+        .tournament-prize-detail {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .tournament-prize-detail h4 {
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        .prize-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .prize-item:last-child {
+            border-bottom: none;
+        }
+
+        .prize-rank {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+
+        .prize-amount {
+            color: #ffd700;
+        }
+        
+        /* 赛事排名弹窗 */
+        .ranking-list {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+        }
+
+        .ranking-item:nth-child(1) { background: rgba(255, 215, 0, 0.15); }
+        .ranking-item:nth-child(2) { background: rgba(192, 192, 192, 0.15); }
+        .ranking-item:nth-child(3) { background: rgba(205, 127, 50, 0.15); }
+
+        .ranking-position {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+        
+        .rank-1 { background: linear-gradient(135deg, #ffd700, #f39c12); color: #1a1a2e; }
+        .rank-2 { background: linear-gradient(135deg, #bdc3c7, #95a5a6); color: #1a1a2e; }
+        .rank-3 { background: linear-gradient(135deg, #cd7f32, #a0522d); color: white; }
+        .rank-other { background: rgba(231, 76, 60, 0.3); color: #e74c3c; }
+
+        .ranking-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ranking-info {
+            flex: 1;
+        }
+
+        .ranking-name {
+            color: #ecf0f1;
+            font-weight: 600;
+        }
+
+        .ranking-score {
+            color: #ffd700;
+            font-size: 0.85rem;
+        }
     </style>
 </head>
 <body>
@@ -261,7 +441,11 @@
         
         async function loadTournaments() {
             try {
-                const response = await fetch('/api/tournaments/list');
+                const saved = localStorage.getItem('userInfo');
+                const token = saved ? JSON.parse(saved).token : null;
+                const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+                
+                const response = await fetch('/api/tournaments/list', { headers });
                 if (!response.ok) throw new Error('网络请求失败');
                 const data = await response.json();
 
@@ -410,13 +594,293 @@
             alert('🎮 进入赛事中...');
         }
         
-        function viewResults(id) {
-            alert('📋 赛事结果功能开发中...');
-        }
-        
         function viewDetails(id) {
-            alert('📖 赛事详情功能开发中...');
+            const tournament = tournamentsData?.tournaments?.find(t => t.id === id);
+            if (tournament) {
+                showTournamentDetail(tournament);
+            }
+        }
+
+        function showTournamentDetail(tournament) {
+            const icon = tournament.type === 'majiang' ? '🀄' : '🃏';
+            const typeName = tournament.type === 'majiang' ? '山东麻将' : '够级';
+            
+            document.getElementById('detailIcon').textContent = icon;
+            document.getElementById('detailName').textContent = tournament.name;
+            document.getElementById('detailType').textContent = typeName;
+            
+            document.getElementById('detailInfo').innerHTML = `
+                <div class="info-item">
+                    <i class="fas fa-users"></i> ${tournament.participants}/${tournament.maxParticipants} 人已报名
+                </div>
+                <div class="info-item">
+                    <i class="fas fa-clock"></i> 开始时间: ${formatTime(tournament.startTime)}
+                </div>
+                <div class="info-item">
+                    <i class="fas fa-ticket-alt"></i> 入场费: ${tournament.entryFee} 金币
+                </div>
+                <div class="info-item">
+                    <i class="fas fa-hourglass-half"></i> 赛制: ${tournament.rounds || 5} 轮淘汰制
+                </div>
+            `;
+            
+            // 奖励详情
+            const prizeText = tournament.prize || '冠军: 10000金币';
+            document.getElementById('detailPrizeList').innerHTML = `
+                <div class="prize-item">
+                    <span class="prize-rank">🥇 冠军</span>
+                    <span class="prize-amount">${prizeText}</span>
+                </div>
+                <div class="prize-item">
+                    <span class="prize-rank">🥈 亚军</span>
+                    <span class="prize-amount">5000金币</span>
+                </div>
+                <div class="prize-item">
+                    <span class="prize-rank">🥉 季军</span>
+                    <span class="prize-amount">2000金币</span>
+                </div>
+                <div class="prize-item">
+                    <span class="prize-rank">4-8名</span>
+                    <span class="prize-amount">500金币</span>
+                </div>
+            `;
+            
+            // 操作按钮
+            const actions = document.getElementById('detailActions');
+            if (tournament.status === 'registration') {
+                actions.innerHTML = `
+                    <button class="tournament-btn primary" style="flex:1;" onclick="registerTournament('${tournament.id}'); closeTournamentDetailModal();">
+                        <i class="fas fa-user-plus"></i> 立即报名
+                    </button>
+                    <button class="tournament-btn secondary" style="flex:1;" onclick="closeTournamentDetailModal();">
+                        关闭
+                    </button>
+                `;
+            } else if (tournament.status === 'ongoing') {
+                actions.innerHTML = `
+                    <button class="tournament-btn primary" style="flex:1;" onclick="joinTournament('${tournament.id}'); closeTournamentDetailModal();">
+                        <i class="fas fa-play"></i> 进入赛事
+                    </button>
+                    <button class="tournament-btn secondary" style="flex:1;" onclick="showTournamentRanking('${tournament.id}');">
+                        <i class="fas fa-list"></i> 查看排名
+                    </button>
+                `;
+            } else {
+                actions.innerHTML = `
+                    <button class="tournament-btn secondary" style="flex:1;" onclick="viewResults('${tournament.id}'); closeTournamentDetailModal();">
+                        <i class="fas fa-list"></i> 查看结果
+                    </button>
+                    <button class="tournament-btn secondary" style="flex:1;" onclick="closeTournamentDetailModal();">
+                        关闭
+                    </button>
+                `;
+            }
+            
+            document.getElementById('tournamentDetailModal').style.display = 'flex';
+        }
+
+        function closeTournamentDetailModal() {
+            document.getElementById('tournamentDetailModal').style.display = 'none';
+        }
+
+        async function showTournamentRanking(tournamentId) {
+            try {
+                const saved = localStorage.getItem('userInfo');
+                const token = saved ? JSON.parse(saved).token : null;
+                
+                const response = await fetch(`/api/tournaments/rank?tournamentId=${encodeURIComponent(tournamentId)}`, {
+                    headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+                });
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    renderRanking(data.data.ranking, tournamentId);
+                } else {
+                    // 显示模拟排名
+                    renderRanking([
+                        { rank: 1, username: '玩家001', score: 2500 },
+                        { rank: 2, username: '玩家002', score: 2400 },
+                        { rank: 3, username: '玩家003', score: 2300 },
+                        { rank: 4, username: '玩家004', score: 2200 },
+                        { rank: 5, username: '玩家005', score: 2100 }
+                    ], tournamentId);
+                }
+            } catch (error) {
+                console.error('获取排名失败:', error);
+                renderRanking([
+                    { rank: 1, username: '玩家001', score: 2500 },
+                    { rank: 2, username: '玩家002', score: 2400 },
+                    { rank: 3, username: '玩家003', score: 2300 }
+                ], tournamentId);
+            }
+        }
+
+        function renderRanking(ranking, tournamentId) {
+            document.getElementById('rankingTitle').textContent = '🏆 赛事排名';
+            document.getElementById('rankingSubtitle').textContent = `共 ${ranking.length} 名选手`;
+            
+            const list = document.getElementById('rankingList');
+            list.innerHTML = ranking.map(r => `
+                <div class="ranking-item">
+                    <div class="ranking-position rank-${r.rank <= 3 ? r.rank : 'other'}">${r.rank}</div>
+                    <div class="ranking-avatar">👤</div>
+                    <div class="ranking-info">
+                        <div class="ranking-name">${r.username}</div>
+                        <div class="ranking-score">得分: ${r.score}</div>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('tournamentRankingModal').style.display = 'flex';
+        }
+
+        function closeTournamentRankingModal() {
+            document.getElementById('tournamentRankingModal').style.display = 'none';
+        }
+
+        function viewResults(id) {
+            const tournament = tournamentsData?.tournaments?.find(t => t.id === id);
+            if (!tournament) return;
+            
+            document.getElementById('resultsTitle').textContent = tournament.name;
+            document.getElementById('resultsDate').textContent = formatTime(tournament.startTime);
+            
+            // 显示模拟结果
+            const results = [
+                { rank: 1, username: '冠军玩家', prize: tournament.prize || '10000金币' },
+                { rank: 2, username: '亚军玩家', prize: '5000金币' },
+                { rank: 3, username: '季军玩家', prize: '2000金币' }
+            ];
+            
+            document.getElementById('resultsRanking').innerHTML = results.map(r => `
+                <div class="prize-item">
+                    <span class="prize-rank">
+                        ${r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : '🥉'} 第${r.rank}名
+                    </span>
+                    <span>${r.username}</span>
+                    <span class="prize-amount">${r.prize}</span>
+                </div>
+            `).join('');
+            
+            document.getElementById('resultsPrize').innerHTML = `
+                <button class="tournament-btn primary" style="width: 100%;" onclick="claimPrize('${id}')">
+                    <i class="fas fa-gift"></i> 领取我的奖励
+                </button>
+            `;
+            
+            document.getElementById('tournamentResultsModal').style.display = 'flex';
+        }
+
+        function closeTournamentResultsModal() {
+            document.getElementById('tournamentResultsModal').style.display = 'none';
+        }
+
+        async function claimPrize(tournamentId) {
+            try {
+                const saved = localStorage.getItem('userInfo');
+                const token = saved ? JSON.parse(saved).token : null;
+                
+                const response = await fetch('/api/tournaments/prize', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        ...(token && { 'Authorization': 'Bearer ' + token })
+                    },
+                    body: JSON.stringify({ tournamentId })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('✅ 奖励领取成功！奖励已发放到您的账户。');
+                    closeTournamentResultsModal();
+                } else {
+                    alert('❌ ' + (data.message || '领取失败，请稍后重试'));
+                }
+            } catch (error) {
+                console.error('领取奖励失败:', error);
+                alert('❌ 领取失败，请稍后重试');
+            }
+        }
+
+        function joinTournament(id) {
+            alert('🎮 正在进入赛事...\n\n赛事功能开发中，敬请期待！');
         }
     </script>
+    <!-- 赛事详情弹窗 -->
+    <div id="tournamentDetailModal" class="tournament-detail-modal-overlay">
+        <div class="tournament-detail-modal-content">
+            <div class="tournament-detail-header">
+                <div class="tournament-detail-icon" id="detailIcon">🀄</div>
+                <div class="tournament-detail-info">
+                    <h3 id="detailName">赛事名称</h3>
+                    <p id="detailType">山东麻将</p>
+                </div>
+                <button class="tournament-detail-close" onclick="closeTournamentDetailModal()">&times;</button>
+            </div>
+            <div class="tournament-detail-body">
+                <div class="tournament-info" id="detailInfo"></div>
+                
+                <div class="tournament-prize-detail">
+                    <h4>🏆 奖励详情</h4>
+                    <div id="detailPrizeList"></div>
+                </div>
+                
+                <div class="tournament-rules">
+                    <h4>📋 赛事规则</h4>
+                    <ul>
+                        <li>比赛采用标准山东麻将规则</li>
+                        <li>每轮比赛4人同桌，自动匹配</li>
+                        <li>比赛采用淘汰制，排名靠前晋级</li>
+                        <li>比赛期间禁止中途退出</li>
+                        <li>最终解释权归主办方所有</li>
+                    </ul>
+                </div>
+                
+                <div style="display: flex; gap: 10px;" id="detailActions">
+                    <!-- 动态填充操作按钮 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 赛事排名弹窗 -->
+    <div id="tournamentRankingModal" class="tournament-detail-modal-overlay">
+        <div class="tournament-detail-modal-content">
+            <div class="tournament-detail-header">
+                <div class="tournament-detail-icon">🏆</div>
+                <div class="tournament-detail-info">
+                    <h3 id="rankingTitle">赛事排名</h3>
+                    <p id="rankingSubtitle">实时排名</p>
+                </div>
+                <button class="tournament-detail-close" onclick="closeTournamentRankingModal()">&times;</button>
+            </div>
+            <div class="tournament-detail-body">
+                <div class="ranking-list" id="rankingList">
+                    <!-- 排名列表 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 赛事结果弹窗 -->
+    <div id="tournamentResultsModal" class="tournament-detail-modal-overlay">
+        <div class="tournament-detail-modal-content">
+            <div class="tournament-detail-header">
+                <div class="tournament-detail-icon">📋</div>
+                <div class="tournament-detail-info">
+                    <h3 id="resultsTitle">赛事结果</h3>
+                    <p id="resultsDate">2026/1/15 20:00</p>
+                </div>
+                <button class="tournament-detail-close" onclick="closeTournamentResultsModal()">&times;</button>
+            </div>
+            <div class="tournament-detail-body">
+                <div class="tournament-prize-detail">
+                    <h4>🎉 最终排名</h4>
+                    <div id="resultsRanking"></div>
+                </div>
+                <div id="resultsPrize"></div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

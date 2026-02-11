@@ -129,8 +129,8 @@ class SocialService {
   }
 
   /**
-   * 获取好友列表
-   */
+    * 获取好友列表
+    */
   getFriendList(userId) {
     const friends = this.db.prepare(`
       SELECT f.*, u.username, u.avatar, u.status
@@ -165,6 +165,34 @@ class SocialService {
           avatar: p.avatar,
           message: p.message,
           createdAt: p.created_at
+        }))
+      }
+    };
+  }
+
+  /**
+   * 搜索用户
+   */
+  searchUsers(keyword, limit = 20) {
+    // 搜索用户名或昵称
+    const users = this.db.prepare(`
+      SELECT id, username, nickname, avatar, level, created_at
+      FROM users
+      WHERE (username LIKE ? OR nickname LIKE ?)
+      AND id != 'system'
+      ORDER BY created_at DESC
+      LIMIT ?
+    `).all(`%${keyword}%`, `%${keyword}%`, limit);
+
+    return {
+      success: true,
+      data: {
+        users: users.map(u => ({
+          id: u.id,
+          username: u.username,
+          nickname: u.nickname,
+          avatar: u.avatar,
+          level: u.level
         }))
       }
     };

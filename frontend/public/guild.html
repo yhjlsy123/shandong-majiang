@@ -591,16 +591,251 @@
             }
         }
         
-        function viewGuild(guildId) {
-            alert(`🔍 查看公会详情\n公会ID: ${guildId}`);
+        async function viewGuild(guildId) {
+            try {
+                const saved = localStorage.getItem('userInfo');
+                const token = saved ? JSON.parse(saved).token : null;
+                const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+
+                const response = await fetch(`/api/guild/detail?guildId=${encodeURIComponent(guildId)}`, { headers });
+                const data = await response.json();
+
+                if (data.success && data.data) {
+                    showGuildDetail(data.data);
+                } else {
+                    alert(data.message || '获取公会详情失败');
+                }
+            } catch (error) {
+                console.error('查看公会详情失败:', error);
+                alert('查看公会详情失败');
+            }
+        }
+
+        function showGuildDetail(guild) {
+            document.getElementById('detailGuildIcon').textContent = guild.icon || '🎰';
+            document.getElementById('detailGuildName').textContent = guild.name;
+            document.getElementById('detailGuildLeader').textContent = '会长: ' + guild.leader.username;
+            document.getElementById('detailMemberCount').textContent = guild.members.length;
+
+            // 渲染成员列表
+            const membersList = document.getElementById('guildMembersList');
+            membersList.innerHTML = guild.members.map(member => `
+                <div class="guild-member-item">
+                    <div class="guild-member-avatar">${member.avatar || '👤'}</div>
+                    <div class="guild-member-info">
+                        <div class="guild-member-name">${member.username}</div>
+                        <div class="guild-member-role">
+                            <span class="role-badge role-${member.role}">${getRoleName(member.role)}</span>
+                            贡献: ${member.contribution || 0}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            // 更新操作按钮
+            const actionBtn = document.getElementById('detailActionBtn');
+            if (guild.isMember) {
+                if (guild.myRole === 'leader') {
+                    actionBtn.textContent = '会长无法退出（请先转让）';
+                    actionBtn.style.background = 'rgba(155, 89, 182, 0.3)';
+                    actionBtn.disabled = true;
+                } else {
+                    actionBtn.textContent = '离开公会';
+                    actionBtn.style.background = '';
+                    actionBtn.disabled = false;
+                    actionBtn.onclick = function() {
+                        closeGuildDetailModal();
+                        leaveGuild();
+                    };
+                }
+            } else {
+                actionBtn.textContent = '申请加入';
+                actionBtn.style.background = '';
+                actionBtn.disabled = false;
+                actionBtn.onclick = function() {
+                    closeGuildDetailModal();
+                    applyGuild(guild.id);
+                };
+            }
+
+            document.getElementById('guildDetailModal').style.display = 'flex';
+        }
+
+        function getRoleName(role) {
+            const roles = {
+                'leader': '会长',
+                'officer': '干部',
+                'member': '成员',
+                'pending': '待审核'
+            };
+            return roles[role] || role;
+        }
+
+        function closeGuildDetailModal() {
+            document.getElementById('guildDetailModal').style.display = 'none';
+        }
+
+        function handleGuildAction() {
+            // 默认处理，子元素会覆盖
         }
         
-        function openGuildManage() {
-            alert('⚙️ 公会管理功能开发中...');
+        async function openGuildManage() {
+            try {
+                const saved = localStorage.getItem('userInfo');
+                const token = saved ? JSON.parse(saved).token : null;
+                const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+
+                const response = await fetch('/api/guild/my', { headers });
+                const data = await response.json();
+
+                if (data.success && data.data && data.data.guild) {
+                    const guild = data.data.guild;
+                    showGuildManageModal(guild);
+                } else {
+                    alert('您还没有加入公会');
+                }
+            } catch (error) {
+                console.error('获取公会信息失败:', error);
+                alert('获取公会信息失败');
+            }
+        }
+
+        function showGuildManageModal(guild) {
+            const html = `
+                <div class="guild-detail-modal-overlay" id="guildManageModal">
+                    <div class="guild-detail-modal-content">
+                        <div class="guild-detail-header">
+                            <div class="guild-detail-icon">🎰</div>
+                            <div class="guild-detail-info">
+                                <h3>${guild.name}</h3>
+                                <p>公会管理</p>
+                            </div>
+                            <button class="guild-detail-close" onclick="closeGuildManageModal()">&times;</button>
+                        </div>
+                        <div class="guild-detail-body">
+                            <div class="section-title">
+                                <i class="fas fa-cog"></i> 管理选项
+                            </div>
+                            
+                             <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <button class="guild-btn primary" onclick="viewGuild('${guild.id}'); closeGuildManageModal();">
+                                    <i class="fas fa-info-circle"></i> 公会信息
+                                </button>
+                                <button class="guild-btn primary" onclick="openGuildChat(); closeGuildManageModal();">
+                                    <i class="fas fa-comments"></i> 成员聊天
+                                </button>
+                                <button class="guild-btn primary" onclick="inviteGuildMember();">
+                                    <i class="fas fa-user-plus"></i> 邀请成员
+                                </button>
+                                <button class="guild-btn secondary" onclick="alert('🚧 审核申请功能开发中');">
+                                    <i class="fas fa-user-check"></i> 审核申请
+                                </button>
+                                <button class="guild-btn secondary" onclick="alert('🚧 公会设置开发中');">
+                                    <i class="fas fa-cogs"></i> 公会设置
+                                </button>
+                                <button class="guild-btn" style="background: linear-gradient(135deg, #e74c3c, #c0392b); color: white;" onclick="confirmLeaveGuild();">
+                                    <i class="fas fa-sign-out-alt"></i> 离开公会
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // 移除已存在的弹窗
+            const existing = document.getElementById('guildManageModal');
+            if (existing) existing.remove();
+            
+            document.body.insertAdjacentHTML('beforeend', html);
+            document.getElementById('guildManageModal').style.display = 'flex';
+        }
+
+        function closeGuildManageModal() {
+            const modal = document.getElementById('guildManageModal');
+            if (modal) modal.remove();
+        }
+
+        function confirmLeaveGuild() {
+            if (confirm('确定要离开公会吗？离开后将失去公会成员资格。')) {
+                closeGuildManageModal();
+                leaveGuild();
+            }
         }
         
-        function inviteGuildMember() {
-            alert('👥 邀请好友功能开发中...');
+        async function inviteGuildMember() {
+            try {
+                const saved = localStorage.getItem('userInfo');
+                const token = saved ? JSON.parse(saved).token : null;
+                const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+
+                const response = await fetch('/api/guild/my', { headers });
+                const data = await response.json();
+
+                if (data.success && data.data && data.data.guild) {
+                    const guild = data.data.guild;
+                    const inviteCode = 'GUILD-' + guild.id.substring(guild.id.length - 6).toUpperCase();
+                    
+                    // 显示邀请信息弹窗
+                    const html = `
+                        <div class="guild-detail-modal-overlay" id="inviteModal">
+                            <div class="guild-detail-modal-content">
+                                <div class="guild-detail-header">
+                                    <div class="guild-detail-icon">🎰</div>
+                                    <div class="guild-detail-info">
+                                        <h3>邀请好友</h3>
+                                        <p>加入 ${guild.name}</p>
+                                    </div>
+                                    <button class="guild-detail-close" onclick="closeInviteModal()">&times;</button>
+                                </div>
+                                <div class="guild-detail-body" style="text-align: center;">
+                                    <p style="color: #7f8c8d; margin-bottom: 20px;">分享以下邀请码给好友：</p>
+                                    
+                                    <div style="background: rgba(155, 89, 182, 0.2); padding: 20px; border-radius: 15px; margin-bottom: 20px;">
+                                        <div style="font-size: 2rem; font-weight: 700; color: #ffd700; letter-spacing: 3px;">${inviteCode}</div>
+                                    </div>
+                                    
+                                    <button class="create-btn" onclick="copyInviteCode('${inviteCode}')">
+                                        <i class="fas fa-copy"></i> 复制邀请码
+                                    </button>
+                                    
+                                    <p style="color: #7f8c8d; margin-top: 15px; font-size: 0.85rem;">或让好友在公会列表中搜索"${guild.name}"</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    const existing = document.getElementById('inviteModal');
+                    if (existing) existing.remove();
+                    
+                    document.body.insertAdjacentHTML('beforeend', html);
+                    document.getElementById('inviteModal').style.display = 'flex';
+                } else {
+                    alert('您还没有加入公会，无法邀请好友');
+                }
+            } catch (error) {
+                console.error('获取公会信息失败:', error);
+                alert('获取公会信息失败');
+            }
+        }
+
+        function copyInviteCode(code) {
+            navigator.clipboard.writeText(code).then(() => {
+                alert('✅ 邀请码已复制到剪贴板！');
+            }).catch(() => {
+                // 降级方案
+                const textarea = document.createElement('textarea');
+                textarea.value = code;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                alert('✅ 邀请码已复制到剪贴板！');
+            });
+        }
+
+        function closeInviteModal() {
+            const modal = document.getElementById('inviteModal');
+            if (modal) modal.remove();
         }
         
         async function leaveGuild() {
@@ -894,7 +1129,148 @@
             color: #7f8c8d;
             padding: 30px;
         }
+        
+        /* 公会详情弹窗 */
+        .guild-detail-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .guild-detail-modal-content {
+            background: linear-gradient(145deg, #2a2a3e 0%, #1a1a2e 100%);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 2px solid rgba(155, 89, 182, 0.5);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .guild-detail-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(155, 89, 182, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: linear-gradient(90deg, rgba(155, 89, 182, 0.2), transparent);
+        }
+
+        .guild-detail-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+
+        .guild-detail-info h3 {
+            color: #9b59b6;
+            margin-bottom: 5px;
+        }
+
+        .guild-detail-info p {
+            color: #7f8c8d;
+            font-size: 0.85rem;
+        }
+
+        .guild-detail-close {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: #9b59b6;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .guild-detail-body {
+            padding: 20px;
+        }
+
+        .guild-member-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(155, 89, 182, 0.1);
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        .guild-member-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .guild-member-info {
+            flex: 1;
+        }
+
+        .guild-member-name {
+            color: #ecf0f1;
+            font-weight: 600;
+        }
+
+        .guild-member-role {
+            color: #7f8c8d;
+            font-size: 0.8rem;
+        }
+
+        .guild-member-contribution {
+            color: #ffd700;
+            font-size: 0.85rem;
+        }
+        
+        .role-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .role-leader { background: linear-gradient(135deg, #ffd700, #f39c12); color: #1a1a2e; }
+        .role-officer { background: linear-gradient(135deg, #9b59b6, #8e44ad); color: white; }
+        .role-member { background: rgba(155, 89, 182, 0.3); color: #9b59b6; }
+        .role-pending { background: rgba(241, 196, 15, 0.3); color: #f39c12; }
     </style>
+
+    <!-- 公会详情弹窗 -->
+    <div id="guildDetailModal" class="guild-detail-modal-overlay">
+        <div class="guild-detail-modal-content">
+            <div class="guild-detail-header">
+                <div class="guild-detail-icon" id="detailGuildIcon">🎰</div>
+                <div class="guild-detail-info">
+                    <h3 id="detailGuildName">公会名称</h3>
+                    <p id="detailGuildLeader">会长: xxx</p>
+                </div>
+                <button class="guild-detail-close" onclick="closeGuildDetailModal()">&times;</button>
+            </div>
+            <div class="guild-detail-body">
+                <div class="section-title">
+                    <i class="fas fa-users"></i> 成员列表 (<span id="detailMemberCount">0</span>)
+                </div>
+                <div id="guildMembersList"></div>
+                <div style="margin-top: 15px;">
+                    <button class="create-btn" style="width: 100%;" id="detailActionBtn" onclick="handleGuildAction()">
+                        申请加入
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- 公会聊天模态框 -->
     <div id="guildChatModal" class="guild-chat-modal-overlay">
